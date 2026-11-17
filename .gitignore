@@ -1,0 +1,22 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Flutter / Android
+/flutter-android/build/
+/flutter-android/.dart_tool/
+/flutter-android/.flutter-plugins
+/flutter-android/.flutter-plugins-dependencies
+/flutter-android/android/.gradle/
+/flutter-android/android/app/build/
+/flutter-android/android/local.properties
+/flutter-android/*.iml
+
+# Windows / macOS / Linux
+Thumbs.db
+.DS_Store
+*.exe
+*.msi
+
+# Previews gerados localmente (não vão pro repo)
+/previews/

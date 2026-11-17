@@ -1,0 +1,36 @@
+[package]
+name = "wallora"
+version = "1.0.0"
+authors = ["Francisco de Assis"]
+edition = "2021"
+description = "Wallora — baixe e aplique wallpapers em alta qualidade (Windows e Linux)"
+license = "MIT"
+
+[[bin]]
+name = "wallora"
+path = "src/main.rs"
+
+[dependencies]
+eframe = "0.29"
+egui = "0.29"
+# native-tls em vez de rustls-tls de propósito: no Windows usa o Schannel
+# nativo e NÃO puxa o crate `ring`, que exige gcc.exe/dlltool (MinGW) e
+# quebrava o build no Windows 10 (erro "failed to find tool gcc.exe" +
+# "error calling dlltool"). No Linux usa o OpenSSL do sistema.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "native-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+image = "0.25"
+wallpaper = "3.2"
+dirs = "5.0"
+# Ícone da bandeja do sistema (Windows e Linux). No Linux exige a lib
+# do sistema libayatana-appindicator3-dev (ver README).
+tray-icon = "0.20"
+
+# Ícone do .exe no Windows (assets/wallora.ico), embutido pelo build.rs.
+# Só no Windows: no Linux esta dependência nem é compilada.
+[target.'cfg(windows)'.build-dependencies]
+winres = "0.1"
+
+[profile.release]
+opt-level = 2

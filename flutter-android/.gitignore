@@ -1,0 +1,7 @@
+.dart_tool/
+.build/
+build/
+*.apk
+*.aab
+android/local.properties
+.DS_Store
