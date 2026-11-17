@@ -4877,6 +4877,7 @@ dependencies = [
  "dirs 5.0.1",
  "eframe",
  "egui",
+ "gtk",
  "image",
  "reqwest",
  "serde",

@@ -32,6 +32,13 @@ tray-icon = "0.20"
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
 
+# GTK no Linux: o menu da bandeja (muda, usado pelo tray-icon) exige
+# gtk::init() antes de criar o menu — sem isso o app morre na abertura
+# com "GTK has not been initialized" (visto no Debian 13, 2026-11-17).
+# O init é chamado em tray::create(). Versão 0.18 = a mesma do muda.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.18"
+
 # Empacotamento .deb com cargo-deb (ver packaging/build-deb.sh):
 # instala o binário em /usr/bin e o lançador + ícone no sistema.
 [package.metadata.deb]

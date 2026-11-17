@@ -101,6 +101,18 @@ pub fn create() -> Option<Tray> {
     use tray_icon::menu::{Menu, MenuItem};
     use tray_icon::{TrayIconBuilder, TrayIconEvent};
 
+    // No Linux o menu da bandeja (muda/GTK) exige o GTK inicializado
+    // antes de criar o menu — sem isso o app morre na abertura com
+    // "GTK has not been initialized" (visto no Debian 13). Se a
+    // inicialização falhar (sem display, por ex.), devolve None e o
+    // app segue sem bandeja em vez de travar.
+    #[cfg(target_os = "linux")]
+    {
+        if gtk::init().is_err() {
+            return None;
+        }
+    }
+
     let icon = build_icon()?;
     let menu = Menu::new();
     let open = MenuItem::with_id(MENU_OPEN, "Abrir o Wallora", true, None);
