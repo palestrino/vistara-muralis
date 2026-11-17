@@ -47,7 +47,7 @@ Dependências do sistema (Ubuntu/Debian; o app em si não precisa de GTK):
 
 ```bash
 sudo apt install -y build-essential pkg-config libssl-dev \
-  libxcb1-dev libxkbcommon-dev libx11-dev \
+  libxcb1-dev libxkbcommon-dev libx11-dev libxdo-dev \
   libwayland-dev libegl1-mesa-dev libgl1-mesa-dev \
   libayatana-appindicator3-dev
 ```
@@ -55,6 +55,8 @@ sudo apt install -y build-essential pkg-config libssl-dev \
 - `build-essential` e `pkg-config` — compilador C e o `pkg-config` dos
   build scripts.
 - `libssl-dev` — OpenSSL, exigido pelo `reqwest` com `native-tls`.
+- `libxdo-dev` — exigido pelo menu da bandeja (`muda`, usado pelo
+  `tray-icon`); sem ele o link falha com `unable to find library -lxdo`.
 - O resto é janela/OpenGL do `eframe`. A última
   (`libayatana-appindicator3-dev`) é exigida pelo ícone da
   bandeja do sistema (`tray-icon`). Sem ela o build falha no
