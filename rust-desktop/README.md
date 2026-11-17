@@ -46,14 +46,19 @@ wallpapers em alta qualidade, com tema dark OLED.
 Dependências do sistema (Ubuntu/Debian; o app em si não precisa de GTK):
 
 ```bash
-sudo apt install -y pkg-config libxcb1-dev libxkbcommon-dev libx11-dev \
+sudo apt install -y build-essential pkg-config libssl-dev \
+  libxcb1-dev libxkbcommon-dev libx11-dev \
   libwayland-dev libegl1-mesa-dev libgl1-mesa-dev \
   libayatana-appindicator3-dev
 ```
 
-A última (`libayatana-appindicator3-dev`) é exigida pelo ícone da
-bandeja do sistema (`tray-icon`). Sem ela o build falha no
-`libappindicator-sys` (erro de pkg-config).
+- `build-essential` e `pkg-config` — compilador C e o `pkg-config` dos
+  build scripts.
+- `libssl-dev` — OpenSSL, exigido pelo `reqwest` com `native-tls`.
+- O resto é janela/OpenGL do `eframe`. A última
+  (`libayatana-appindicator3-dev`) é exigida pelo ícone da
+  bandeja do sistema (`tray-icon`). Sem ela o build falha no
+  `libappindicator-sys` (erro de pkg-config).
 
 Depois:
 
@@ -106,6 +111,57 @@ instalar por cima para atualizar). As telas do instalador são em
 inglês. A configuração do instalador vive em `wix\main.wxs` (gerado
 com `cargo wix init` e ajustado com os atalhos; o `License.rtf` é a
 licença MIT exibida na instalação).
+
+## Empacotar para Linux (.deb, AppImage, Flatpak)
+
+Os três usam o binário de `cargo build --release` e o lançador
+`assets/wallora.desktop` + ícone `assets/wallora-icon.png`. Scripts em
+`packaging/` (rode dentro de `rust-desktop/`).
+
+### .deb (Debian/Ubuntu)
+
+```bash
+bash packaging/build-deb.sh
+# instala o cargo-deb sozinho na primeira vez
+sudo apt install ./target/debian/wallora_1.0.0_amd64.deb
+```
+
+Instala o binário em `/usr/bin/wallora`, o lançador em
+`/usr/share/applications/wallora.desktop` e o ícone em
+`/usr/share/icons/hicolor/256x256/apps/wallora.png`. A lista de
+arquivos vive em `[package.metadata.deb]` no `Cargo.toml`.
+
+### AppImage (qualquer distro)
+
+```bash
+bash packaging/build-appimage.sh
+./Wallora-x86_64.AppImage
+```
+
+Baixa o `linuxdeploy` e o `appimagetool` na primeira vez e embute as
+bibliotecas que o binário precisa. Precisa de FUSE para rodar
+(`sudo apt install libfuse2` no Debian/Ubuntu); sem FUSE, dá para
+extrair e rodar: `./Wallora-x86_64.AppImage --appimage-extract &&
+./squashfs-root/AppRun`.
+
+### Flatpak
+
+```bash
+bash packaging/build-flatpak.sh
+flatpak --user install wallora.flatpak
+flatpak run io.github.palestrino.Wallora
+```
+
+O manifesto é `packaging/io.github.palestrino.Wallora.yaml`
+(runtime `org.freedesktop.Platform` 24.08). Ele empacota o binário
+já compilado — o envio ao Flathub exigiria compilar do código-fonte
+com as dependências vendadas, que é outro trabalho.
+
+Limite honesto: o Flatpak não foi testado aqui (nem o .deb nem o
+AppImage — não há `flatpak-builder`, `cargo-deb` nem `linuxdeploy`
+nesta VM). Se o app não abrir no Flatpak por falta de
+`libayatana-appindicator`, é preciso adicionar a lib como módulo no
+manifesto.
 
 ## Ícone e janela do terminal
 

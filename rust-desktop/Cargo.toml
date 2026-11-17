@@ -32,5 +32,13 @@ tray-icon = "0.20"
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
 
+# Empacotamento .deb com cargo-deb (ver packaging/build-deb.sh):
+# instala o binário em /usr/bin e o lançador + ícone no sistema.
+[package.metadata.deb]
+assets = [
+  ["assets/wallora.desktop", "usr/share/applications/", "644"],
+  ["assets/wallora-icon.png", "usr/share/icons/hicolor/256x256/apps/wallora.png", "644"],
+]
+
 [profile.release]
 opt-level = 2
