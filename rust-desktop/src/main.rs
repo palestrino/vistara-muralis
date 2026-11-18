@@ -117,6 +117,9 @@ struct App {
     really_quit: bool,
     /// Última mensagem do autostart (para mostrar em Configurações).
     tray_status: String,
+    /// Última mensagem do lançador do menu de aplicativos (Linux).
+    #[cfg(target_os = "linux")]
+    launcher_status: String,
     /// Pedido de "Minimizar para a bandeja agora" (botão em Configurações).
     minimize_now: bool,
 }
@@ -146,6 +149,12 @@ impl App {
             "Bandeja: ícone ativo.".into()
         } else {
             "Bandeja: desligada em Configurações.".into()
+        };
+        #[cfg(target_os = "linux")]
+        let launcher_status = if tray::launcher_installed() {
+            "Lançador instalado no menu de aplicativos.".into()
+        } else {
+            "O Wallora ainda não está no menu de aplicativos.".into()
         };
         let mut app = App {
             reddit_sub: settings.subreddits.first().cloned().unwrap_or_else(|| "wallpapers".into()),
@@ -178,6 +187,8 @@ impl App {
             tray,
             really_quit: false,
             tray_status,
+            #[cfg(target_os = "linux")]
+            launcher_status,
             minimize_now: false,
         };
         app.start_search();
@@ -1274,6 +1285,46 @@ impl App {
                             self.status = "Bandeja desligada — ative o ícone na bandeja primeiro.".into();
                         }
                     }
+                },
+            );
+
+            #[cfg(target_os = "linux")]
+            theme::section_card(
+                ui,
+                "📋 Menu de aplicativos",
+                "Instala o lançador do Wallora no menu do sistema, para abrir pelo menu em vez de rodar o binário na mão.",
+                |ui| {
+                    if tray::launcher_installed() {
+                        if theme::primary_button(ui, "🗑  Remover do menu de aplicativos").clicked() {
+                            match tray::remove_launcher() {
+                                Ok(msg) => {
+                                    self.launcher_status = msg.clone();
+                                    self.log(msg);
+                                }
+                                Err(e) => {
+                                    self.launcher_status = format!("Lançador: falhou — {e}");
+                                    self.log(format!("Lançador: ERRO — {e}"));
+                                }
+                            }
+                        }
+                    } else if theme::primary_button(ui, "📌  Instalar no menu de aplicativos").clicked() {
+                        match tray::install_launcher() {
+                            Ok(msg) => {
+                                self.launcher_status = msg.clone();
+                                self.log(msg);
+                            }
+                            Err(e) => {
+                                self.launcher_status = format!("Lançador: falhou — {e}");
+                                self.log(format!("Lançador: ERRO — {e}"));
+                            }
+                        }
+                    }
+                    ui.add_space(4.0);
+                    ui.label(
+                        egui::RichText::new(&self.launcher_status)
+                            .small()
+                            .color(theme::SUCCESS),
+                    );
                 },
             );
 

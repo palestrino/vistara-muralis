@@ -28,6 +28,13 @@ pub fn apply_wallpaper(path: &Path) -> Result<String, String> {
     let _ = wallpaper::set_mode(wallpaper::Mode::Crop);
     match wallpaper::set_from_path(&path_str) {
         Ok(()) => {
+            // No XFCE, garante o estilo "zoom" (5) mesmo quando o crate
+            // diz que aplicou: com image-style 0 (nenhum), o last-image
+            // muda mas nada aparece na tela.
+            #[cfg(target_os = "linux")]
+            if detect_desktop().to_lowercase().contains("xfce") {
+                let _ = ensure_xfce_style();
+            }
             return Ok(format!("wallpaper crate (modo Crop)"));
         }
         Err(e) => {
@@ -46,37 +53,39 @@ pub fn apply_wallpaper(path: &Path) -> Result<String, String> {
     ))
 }
 
+/// Roda um comando e confere o status de saída.
+#[cfg(target_os = "linux")]
+fn run_cmd(prog: &str, args: &[&str]) -> Result<(), String> {
+    let out = Command::new(prog)
+        .args(args)
+        .output()
+        .map_err(|e| format!("não consegui rodar {prog}: {e}"))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{prog} falhou: {}",
+            String::from_utf8_lossy(&out.stderr).trim()
+        ))
+    }
+}
+
 #[cfg(target_os = "linux")]
 fn apply_linux_fallback(path: &Path) -> Result<String, String> {
     let path_str = path.to_string_lossy().to_string();
     let uri = format!("file://{path_str}");
     let de = detect_desktop().to_lowercase();
 
-    let run = |prog: &str, args: &[&str]| -> Result<(), String> {
-        let out = Command::new(prog)
-            .args(args)
-            .output()
-            .map_err(|e| format!("não consegui rodar {prog}: {e}"))?;
-        if out.status.success() {
-            Ok(())
-        } else {
-            Err(format!(
-                "{prog} falhou: {}",
-                String::from_utf8_lossy(&out.stderr).trim()
-            ))
-        }
-    };
-
     if de.contains("gnome") || de.contains("unity") || de.contains("cinnamon") || de.contains("budgie") || de.contains("pantheon") {
-        run(
+        run_cmd(
             "gsettings",
             &["set", "org.gnome.desktop.background", "picture-uri", &uri],
         )?;
-        let _ = run(
+        let _ = run_cmd(
             "gsettings",
             &["set", "org.gnome.desktop.background", "picture-uri-dark", &uri],
         );
-        run(
+        run_cmd(
             "gsettings",
             &["set", "org.gnome.desktop.background", "picture-options", "zoom"],
         )?;
@@ -107,28 +116,20 @@ fn apply_linux_fallback(path: &Path) -> Result<String, String> {
     }
 
     if de.contains("xfce") {
-        // Aplica em todos os monitores/workspaces listados pelo xfconf.
-        let list = Command::new("xfconf-query")
-            .args(["-c", "xfce4-desktop", "-l"])
-            .output()
-            .map_err(|e| format!("não consegui rodar xfconf-query: {e}"))?;
-        let props = String::from_utf8_lossy(&list.stdout);
-        let mut applied = 0;
-        for prop in props.lines() {
-            if prop.ends_with("/last-image") {
-                if run("xfconf-query", &["-c", "xfce4-desktop", "-p", prop, "-s", &path_str]).is_ok() {
-                    applied += 1;
-                }
-            }
-        }
-        if applied > 0 {
-            return Ok(format!("xfconf-query (XFCE, {applied} propriedade(s))"));
-        }
-        return Err("xfconf-query não encontrou propriedades /last-image no XFCE.".to_string());
+        return match apply_xfce(path) {
+            Ok(n) => Ok(format!("xfconf-query (XFCE, {n} propriedade(s))")),
+            Err(e) => Err(e),
+        };
+    }
+
+    // DE desconhecido: tenta o XFCE mesmo assim (o canal xfce4-desktop
+    // pode existir mesmo sem XDG_CURRENT_DESKTOP=XFCE) e depois o feh.
+    if let Ok(n) = apply_xfce(path) {
+        return Ok(format!("xfconf-query (XFCE, {n} propriedade(s))"));
     }
 
     // Último recurso: feh (i3, Openbox, etc.)
-    match run("feh", &["--bg-fill", &path_str]) {
+    match run_cmd("feh", &["--bg-fill", &path_str]) {
         Ok(()) => Ok("feh --bg-fill".to_string()),
         Err(e) => Err(format!(
             "Nenhum método funcionou (DE detectado: {}). Último erro (feh): {e}\n\
@@ -137,6 +138,71 @@ fn apply_linux_fallback(path: &Path) -> Result<String, String> {
             detect_desktop()
         )),
     }
+}
+
+/// Lista as propriedades do canal xfce4-desktop terminadas em `suffix`.
+#[cfg(target_os = "linux")]
+fn xfce_props(suffix: &str) -> Vec<String> {
+    let list = match Command::new("xfconf-query")
+        .args(["-c", "xfce4-desktop", "-l"])
+        .output()
+    {
+        Ok(o) => o,
+        Err(_) => return Vec::new(),
+    };
+    String::from_utf8_lossy(&list.stdout)
+        .lines()
+        .filter(|l| l.ends_with(suffix))
+        .map(|l| l.to_string())
+        .collect()
+}
+
+/// Garante o estilo "zoom" (5) em todas as propriedades /image-style
+/// do XFCE. Melhor esforço: ignora erros. Com image-style 0 (nenhum),
+/// trocar o last-image não muda nada na tela.
+#[cfg(target_os = "linux")]
+fn ensure_xfce_style() -> Result<(), String> {
+    for prop in xfce_props("/image-style") {
+        let _ = run_cmd("xfconf-query", &["-c", "xfce4-desktop", "-p", &prop, "-s", "5"]);
+    }
+    Ok(())
+}
+
+/// Aplica o wallpaper no XFCE via xfconf-query: troca o /last-image
+/// de todos os monitores/workspaces e garante o estilo "zoom" (5).
+/// Se nenhuma propriedade /last-image existir ainda, cria as padrão
+/// (monitor 0, workspace 0). Devolve quantas propriedades foram
+/// aplicadas.
+#[cfg(target_os = "linux")]
+fn apply_xfce(path: &Path) -> Result<usize, String> {
+    let path_str = path.to_string_lossy().to_string();
+    let mut applied = 0;
+    for prop in xfce_props("/last-image") {
+        if run_cmd("xfconf-query", &["-c", "xfce4-desktop", "-p", &prop, "-s", &path_str]).is_ok() {
+            applied += 1;
+        }
+    }
+    if applied > 0 {
+        let _ = ensure_xfce_style();
+        return Ok(applied);
+    }
+    // Nenhuma propriedade existe ainda: cria as padrão.
+    let base = "/backdrop/screen0/monitor0/workspace0";
+    let last = format!("{base}/last-image");
+    let style = format!("{base}/image-style");
+    let ok_last = run_cmd(
+        "xfconf-query",
+        &["-c", "xfce4-desktop", "-p", &last, "-n", "-t", "string", "-s", &path_str],
+    )
+    .is_ok();
+    let _ = run_cmd(
+        "xfconf-query",
+        &["-c", "xfce4-desktop", "-p", &style, "-n", "-t", "int", "-s", "5"],
+    );
+    if ok_last {
+        return Ok(1);
+    }
+    Err("xfconf-query não encontrou nem conseguiu criar propriedades /last-image no XFCE.".to_string())
 }
 
 #[cfg(not(target_os = "linux"))]

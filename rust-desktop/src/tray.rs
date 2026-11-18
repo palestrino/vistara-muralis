@@ -247,3 +247,77 @@ pub fn autostart_enabled() -> bool {
         autostart_desktop_path().exists()
     }
 }
+
+// ------------------------------------------------------- menu de apps (Linux) ---
+
+/// Caminho do lançador no menu de aplicativos do usuário
+/// (`~/.local/share/applications/wallora.desktop`).
+#[cfg(target_os = "linux")]
+fn launcher_desktop_path() -> PathBuf {
+    let base = dirs::data_dir().unwrap_or_else(|| PathBuf::from("."));
+    base.join("applications").join("wallora.desktop")
+}
+
+/// Caminho do ícone do lançador (`~/.local/share/icons/...`).
+#[cfg(target_os = "linux")]
+fn launcher_icon_path() -> PathBuf {
+    let base = dirs::data_dir().unwrap_or_else(|| PathBuf::from("."));
+    base.join("icons")
+        .join("hicolor")
+        .join("64x64")
+        .join("apps")
+        .join("wallora.png")
+}
+
+/// true quando o lançador já está instalado no menu de aplicativos.
+#[cfg(target_os = "linux")]
+pub fn launcher_installed() -> bool {
+    launcher_desktop_path().exists()
+}
+
+/// Instala o lançador no menu de aplicativos (Linux): escreve o
+/// .desktop com o caminho do executável atual e o ícone gerado em
+/// código (o mesmo desenho da bandeja). Devolve uma mensagem de status.
+#[cfg(target_os = "linux")]
+pub fn install_launcher() -> Result<String, String> {
+    let exe = current_exe_string()
+        .ok_or_else(|| "não consegui descobrir o caminho do executável".to_string())?;
+    let desktop_path = launcher_desktop_path();
+    let icon_path = launcher_icon_path();
+    if let Some(parent) = desktop_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("não consegui criar {}: {e}", parent.display()))?;
+    }
+    if let Some(parent) = icon_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("não consegui criar {}: {e}", parent.display()))?;
+    }
+    let rgba = build_icon_rgba();
+    let img = image::RgbaImage::from_raw(ICON_SIZE, ICON_SIZE, rgba)
+        .ok_or_else(|| "não consegui gerar o ícone".to_string())?;
+    img.save(&icon_path)
+        .map_err(|e| format!("não consegui salvar {}: {e}", icon_path.display()))?;
+    let content = format!(
+        "[Desktop Entry]\nVersion=1.0\nType=Application\nName=Wallora\nGenericName=Wallpaper App\nComment=Wallpapers em alta qualidade\nExec=\"{exe}\"\nIcon=wallora\nTerminal=false\nCategories=Graphics;Utility;\nStartupWMClass=wallora\n"
+    );
+    std::fs::write(&desktop_path, content)
+        .map_err(|e| format!("não consegui escrever {}: {e}", desktop_path.display()))?;
+    // Atualiza o banco de lançadores, se o comando existir (ignora erro).
+    if let Some(parent) = desktop_path.parent() {
+        let _ = Command::new("update-desktop-database")
+            .arg(parent)
+            .output();
+    }
+    Ok(format!(
+        "Lançador instalado no menu de aplicativos ({}).",
+        desktop_path.display()
+    ))
+}
+
+/// Remove o lançador do menu de aplicativos (Linux).
+#[cfg(target_os = "linux")]
+pub fn remove_launcher() -> Result<String, String> {
+    let desktop_path = launcher_desktop_path();
+    let _ = std::fs::remove_file(&desktop_path);
+    Ok("Lançador removido do menu de aplicativos.".into())
+}
