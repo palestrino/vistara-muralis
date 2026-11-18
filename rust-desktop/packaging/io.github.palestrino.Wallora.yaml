@@ -1,7 +1,10 @@
 # Wallora — manifesto Flatpak (empacota o binário já compilado).
 # Gerar com: ./packaging/build-flatpak.sh
-# (é um empacotamento do binário pronto; o envio ao Flathub exigiria
-# compilar do código-fonte com as dependências vendadas.)
+# O runtime não traz as bibliotecas do menu da bandeja (libxdo e
+# libayatana-appindicator + dependências): o build-flatpak.sh copia os
+# .so do sistema para packaging/flatpak-libs/ e o módulo wallora-libs
+# os instala em /app/lib. (O envio ao Flathub exigiria compilar essas
+# libs do código-fonte como módulos do manifesto.)
 app-id: io.github.palestrino.Wallora
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
@@ -11,10 +14,34 @@ finish-args:
   - --share=ipc
   - --socket=fallback-x11
   - --socket=wayland
+  # Barramento da sessão: o app precisa falar com o desktop — o ícone
+  # da bandeja (StatusNotifier), o xfconf do XFCE e o dconf do GNOME
+  # vivem no session bus. Sem ele, a bandeja não aparece e o
+  # "Aplicar" não chega ao ambiente.
+  - --socket=session-bus
   - --device=dri
   - --share=network
   - --filesystem=home
 modules:
+  - name: wallora-libs
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 libxdo.so.3 /app/lib/libxdo.so.3
+      - install -Dm755 libayatana-indicator3.so.7 /app/lib/libayatana-indicator3.so.7
+      - install -Dm755 libdbusmenu-glib.so.4 /app/lib/libdbusmenu-glib.so.4
+      - install -Dm755 libdbusmenu-gtk3.so.4 /app/lib/libdbusmenu-gtk3.so.4
+      - install -Dm755 libayatana-appindicator3.so.1 /app/lib/libayatana-appindicator3.so.1
+    sources:
+      - type: file
+        path: flatpak-libs/libxdo.so.3
+      - type: file
+        path: flatpak-libs/libayatana-indicator3.so.7
+      - type: file
+        path: flatpak-libs/libdbusmenu-glib.so.4
+      - type: file
+        path: flatpak-libs/libdbusmenu-gtk3.so.4
+      - type: file
+        path: flatpak-libs/libayatana-appindicator3.so.1
   - name: wallora
     buildsystem: simple
     build-commands:

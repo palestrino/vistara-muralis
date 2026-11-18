@@ -20,3 +20,7 @@ Thumbs.db
 
 # Previews gerados localmente (não vão pro repo)
 /previews/
+
+# Bibliotecas do sistema copiadas para o Flatpak (geradas pelo
+# build-flatpak.sh; não vão pro repo)
+rust-desktop/packaging/flatpak-libs/

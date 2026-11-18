@@ -161,11 +161,22 @@ O manifesto é `packaging/io.github.palestrino.Wallora.yaml`
 já compilado — o envio ao Flathub exigiria compilar do código-fonte
 com as dependências vendadas, que é outro trabalho.
 
+O runtime não traz as bibliotecas do menu da bandeja (`libxdo`,
+`libayatana-appindicator` e dependências), e sem elas o app nem abre
+(`error while loading shared libraries: libxdo.so.3`). O
+`build-flatpak.sh` copia esses `.so` do sistema para
+`packaging/flatpak-libs/` (não vão pro repo) e o manifesto os instala
+em `/app/lib`. O manifesto também pede `--socket=session-bus`: a
+bandeja (StatusNotifier), o xfconf do XFCE e o dconf do GNOME vivem
+no barramento da sessão — sem ele, a bandeja não aparece e o
+"Aplicar" não chega ao ambiente.
+
 Limite honesto: o Flatpak não foi testado aqui (nem o .deb nem o
 AppImage — não há `flatpak-builder`, `cargo-deb` nem `linuxdeploy`
-nesta VM). Se o app não abrir no Flatpak por falta de
-`libayatana-appindicator`, é preciso adicionar a lib como módulo no
-manifesto.
+nesta VM). Se ao rodar aparecer outro `error while loading shared
+libraries`, anota o nome da lib que falta e avisa: o conserto é o
+mesmo padrão (copiar o `.so` no `build-flatpak.sh` e instalar em
+`/app/lib` no manifesto).
 
 ## Ícone e janela do terminal
 
