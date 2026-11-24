@@ -49,3 +49,13 @@ assets = [
 
 [profile.release]
 opt-level = 2
+
+# libloading com patch local (vendor/libloading, versão 0.8.9): o
+# original importa SetThreadErrorMode do kernel32.dll de forma estática,
+# e essa função só existe no Windows 7+. No Vista/XP o loader falha com
+# "Ponto de entrada não encontrado" antes do app começar. O patch resolve
+# a função em tempo de execução via GetProcAddress e usa SetErrorMode
+# (existe desde o XP) quando ela não existe. Ver
+# vendor/libloading/src/os/windows/mod.rs.
+[patch.crates-io]
+libloading = { path = "vendor/libloading" }
