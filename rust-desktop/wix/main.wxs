@@ -67,11 +67,16 @@
         Codepage='1252'
         Version='$(var.Version)'>
 
+        <!-- InstallerVersion 405 = Windows Installer 4.5 (o formato é
+             maior*100+menor: 200=2.0, 301=3.1, 405=4.5, 500=5.0). O valor
+             antigo 450 pedia a versão 4.50, que nunca existiu — o MSI só
+             instalava em máquinas com Installer 5.0 e falhava nas com
+             4.5 ("requires a newer version"). Não voltar para 450. -->
         <Package Id='*'
             Keywords='Installer'
             Description='Wallora — baixe e aplique wallpapers em alta qualidade (Windows e Linux)'
             Manufacturer='Francisco de Assis'
-            InstallerVersion='450'
+            InstallerVersion='405'
             Languages='1033'
             Compressed='yes'
             InstallScope='perMachine'
