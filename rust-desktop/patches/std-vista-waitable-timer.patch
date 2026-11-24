@@ -1,0 +1,39 @@
+diff -ru a/library/std/src/sys/pal/windows/c/windows_sys.rs b/library/std/src/sys/pal/windows/c/windows_sys.rs
+--- a/library/std/src/sys/pal/windows/c/windows_sys.rs	2026-11-23 23:03:04.328836509 -0300
++++ b/library/std/src/sys/pal/windows/c/windows_sys.rs	2026-11-23 23:03:04.375015519 -0300
+@@ -19,6 +19,7 @@
+ windows_link::link!("kernel32.dll" "system" fn CreateSymbolicLinkW(lpsymlinkfilename : PCWSTR, lptargetfilename : PCWSTR, dwflags : SYMBOLIC_LINK_FLAGS) -> bool);
+ windows_link::link!("kernel32.dll" "system" fn CreateThread(lpthreadattributes : *const SECURITY_ATTRIBUTES, dwstacksize : usize, lpstartaddress : LPTHREAD_START_ROUTINE, lpparameter : *const core::ffi::c_void, dwcreationflags : THREAD_CREATION_FLAGS, lpthreadid : *mut u32) -> HANDLE);
+ windows_link::link!("kernel32.dll" "system" fn CreateWaitableTimerExW(lptimerattributes : *const SECURITY_ATTRIBUTES, lptimername : PCWSTR, dwflags : u32, dwdesiredaccess : u32) -> HANDLE);
++windows_link::link!("kernel32.dll" "system" fn CreateWaitableTimerW(lptimerattributes : *const SECURITY_ATTRIBUTES, bmanualreset : BOOL, lptimername : PCWSTR) -> HANDLE);
+ windows_link::link!("kernel32.dll" "system" fn DeleteFileW(lpfilename : PCWSTR) -> BOOL);
+ windows_link::link!("kernel32.dll" "system" fn DeleteProcThreadAttributeList(lpattributelist : LPPROC_THREAD_ATTRIBUTE_LIST));
+ windows_link::link!("kernel32.dll" "system" fn DeviceIoControl(hdevice : HANDLE, dwiocontrolcode : u32, lpinbuffer : *const core::ffi::c_void, ninbuffersize : u32, lpoutbuffer : *mut core::ffi::c_void, noutbuffersize : u32, lpbytesreturned : *mut u32, lpoverlapped : *mut OVERLAPPED) -> BOOL);
+diff -ru a/library/std/src/sys/pal/windows/time.rs b/library/std/src/sys/pal/windows/time.rs
+--- a/library/std/src/sys/pal/windows/time.rs	2026-11-23 23:03:04.326969606 -0300
++++ b/library/std/src/sys/pal/windows/time.rs	2026-11-23 23:03:04.374441037 -0300
+@@ -77,16 +77,15 @@
+ }
+ 
+ impl WaitableTimer {
+-    /// Creates a high-resolution timer. Will fail before Windows 10, version 1803.
++    /// Creates a timer for high-precision sleep.
++    ///
++    /// Patch Wallora (Vista): o original usava CreateWaitableTimerExW, que só
++    /// existe no Windows 7+. CreateWaitableTimerW existe desde o Vista; perde
++    /// só a precisão extra do flag CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
++    /// (Win10 1803+). O chamador (`thread::sleep`) já cai para `Sleep()` se
++    /// isto falhar, então o comportamento no Win10+ é o mesmo de antes.
+     pub fn high_resolution() -> Result<Self, ()> {
+-        let handle = unsafe {
+-            c::CreateWaitableTimerExW(
+-                null(),
+-                null(),
+-                c::CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+-                c::TIMER_ALL_ACCESS,
+-            )
+-        };
++        let handle = unsafe { c::CreateWaitableTimerW(null(), c::FALSE, null()) };
+         if !handle.is_null() { Ok(Self { handle }) } else { Err(()) }
+     }
+ 
