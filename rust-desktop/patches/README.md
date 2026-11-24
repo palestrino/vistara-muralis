@@ -42,6 +42,7 @@ funções Win8+ dela: `GetSystemTimePreciseAsFileTime` -> `GetSystemTimeAsFileTi
 | `PathCchStripPrefix` (Win8+) | arboard 3.7.0 (área de transferência) | `vendor/arboard`: remove o prefixo `\\?\` em Rust puro |
 | `Shell_NotifyIconGetRect` (Win7+) | tray-icon 0.20.1 (retângulo do ícone) | `vendor/tray-icon`: resolve em runtime, retorna None sem ela |
 | `GetQueuedCompletionStatusEx` (Win7+) | mio 1.2.5 (via tokio) | `vendor/mio`: usa `GetQueuedCompletionStatus` (XP+) em loop |
+| `CoTaskMemFree` (ole32.dll no Vista, combase.dll no Win8+) | dirs-sys 0.5.0 (via dirs 6) `known_folder` | `vendor/dirs-sys`: resolve em runtime a partir de ole32.dll (existe em todo Windows) |
 | `UiaLookupId`, `UiaGetReservedNotSupportedValue` (Win7+) | accesskit_windows (via eframe) | eframe sem a feature `accesskit` no Cargo.toml |
 | `RoOriginateErrorW` (Win8+) | windows-result (via accesskit_windows) | idem (some junto com o accesskit) |
 
