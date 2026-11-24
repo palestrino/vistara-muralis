@@ -70,3 +70,7 @@ winit = { path = "vendor/winit" }
 arboard = { path = "vendor/arboard" }
 tray-icon = { path = "vendor/tray-icon" }
 mio = { path = "vendor/mio" }
+# dirs-sys: o windows-sys declara CoTaskMemFree em combase.dll (Win8+);
+# no Vista ela está em ole32.dll e combase.dll nem existe — o loader
+# recusava o exe inteiro. A versão vendada resolve a função em runtime.
+dirs-sys = { path = "vendor/dirs-sys" }
