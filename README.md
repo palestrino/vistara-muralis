@@ -53,6 +53,17 @@ flutter build apk --release
 > O `flutter doctor` precisa mostrar a linha da toolchain Android com ✓.
 > O APK sai em `build\app\outputs\flutter-apk\app-release.apk`.
 
+## Arch Linux (pacote / AUR)
+
+O pacote `wallora-git` está em `packaging/arch/` (PKGBUILD + .SRCINFO). Para gerar e instalar no seu Arch:
+
+```bash
+cd packaging/arch
+makepkg -si
+```
+
+O `makepkg -si` baixa o código do GitHub, compila com cargo e instala o pacote (binário em `/usr/bin/wallora`, atalho no menu e ícone). Para publicar no AUR, o repositório no GitHub precisa estar **público** (hoje está privado — um pacote do AUR tem que ser compilável por qualquer um); depois é só subir o PKGBUILD + .SRCINFO para o AUR com o nome `wallora-git`.
+
 ## Limites honestos
 
 - O `cargo check` do desktop foi validado no Linux; a compilação Windows precisa rodar num Windows com toolchain MSVC (o script está pronto, não foi testado aqui).

@@ -1,0 +1,34 @@
+# Maintainer: Francisco de Assis
+pkgname=wallora-git
+pkgver=r19.0323c90
+pkgrel=1
+pkgdesc="Wallpapers em alta qualidade — Bing do dia, NASA APOD, Wallhaven, Reddit e mais"
+arch=('x86_64')
+url="https://github.com/palestrino/wallora-wallpapers"
+license=('MIT')
+depends=('gtk3' 'libappindicator-gtk3' 'xdotool' 'mesa' 'libxcb' 'libxkbcommon'
+         'libx11' 'wayland' 'openssl' 'hicolor-icon-theme')
+makedepends=('cargo' 'pkgconf')
+provides=('wallora')
+conflicts=('wallora')
+source=("$pkgname::git+https://github.com/palestrino/wallora-wallpapers.git#branch=main")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "$pkgname"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$pkgname/rust-desktop"
+  cargo build --release --locked
+}
+
+package() {
+  cd "$pkgname"
+  install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  cd "rust-desktop"
+  install -Dm755 "target/release/wallora" "$pkgdir/usr/bin/wallora"
+  install -Dm644 "assets/wallora.desktop" "$pkgdir/usr/share/applications/wallora.desktop"
+  install -Dm644 "assets/wallora-icon.png" "$pkgdir/usr/share/icons/hicolor/64x64/apps/wallora.png"
+}

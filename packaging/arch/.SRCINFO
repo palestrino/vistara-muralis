@@ -1,0 +1,25 @@
+pkgbase = wallora-git
+	pkgdesc = Wallpapers em alta qualidade — Bing do dia, NASA APOD, Wallhaven, Reddit e mais
+	pkgver = r19.0323c90
+	pkgrel = 1
+	url = https://github.com/palestrino/wallora-wallpapers
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	makedepends = pkgconf
+	depends = gtk3
+	depends = libappindicator-gtk3
+	depends = xdotool
+	depends = mesa
+	depends = libxcb
+	depends = libxkbcommon
+	depends = libx11
+	depends = wayland
+	depends = openssl
+	depends = hicolor-icon-theme
+	provides = wallora
+	conflicts = wallora
+	source = wallora-git::git+https://github.com/palestrino/wallora-wallpapers.git#branch=main
+	sha256sums = SKIP
+
+pkgname = wallora-git
