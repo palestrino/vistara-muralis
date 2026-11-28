@@ -1,6 +1,6 @@
 pkgbase = vistara-muralis-git
 	pkgdesc = Wallpapers em alta qualidade — Bing do dia, NASA APOD, Wallhaven, Reddit e mais
-	pkgver = r19.0323c90
+	pkgver = r21.68bdb9c
 	pkgrel = 1
 	url = https://github.com/palestrino/vistara-muralis
 	arch = x86_64

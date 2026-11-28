@@ -1,6 +1,6 @@
 # Maintainer: Francisco de Assis
 pkgname=vistara-muralis-git
-pkgver=r19.0323c90
+pkgver=r21.68bdb9c
 pkgrel=1
 pkgdesc="Wallpapers em alta qualidade — Bing do dia, NASA APOD, Wallhaven, Reddit e mais"
 arch=('x86_64')
