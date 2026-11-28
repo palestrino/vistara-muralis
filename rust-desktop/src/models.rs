@@ -1,4 +1,4 @@
-//! Modelos de dados do Wallora: item de wallpaper, fontes, estilos e configurações.
+//! Modelos de dados do Vistara Muralis: item de wallpaper, fontes, estilos e configurações.
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -217,7 +217,7 @@ impl Style {
     }
 }
 
-/// Configurações persistidas em JSON (`~/.config/wallora/settings.json`).
+/// Configurações persistidas em JSON (`~/.config/vistara-muralis/settings.json`).
 /// `#[serde(default)]` faz arquivos antigos (sem os campos da troca
 /// diária) carregarem com os valores padrão, sem perder o resto.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -285,7 +285,7 @@ impl Default for Settings {
 impl Settings {
     pub fn path() -> PathBuf {
         let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-        base.join("wallora").join("settings.json")
+        base.join("vistara-muralis").join("settings.json")
     }
 
     pub fn load() -> Settings {
@@ -323,17 +323,17 @@ impl Settings {
     }
 }
 
-/// Pasta padrão de download: ~/Pictures/Wallora (Windows: Pictures\Wallora).
+/// Pasta padrão de download: ~/Pictures/Vistara Muralis (Windows: Pictures\Vistara Muralis).
 pub fn default_download_dir() -> PathBuf {
     let base = dirs::picture_dir().unwrap_or_else(|| {
         dirs::home_dir().unwrap_or_else(|| PathBuf::from("."))
     });
-    base.join("Wallora")
+    base.join("Vistara Muralis")
 }
 
-/// Pasta de cache de miniaturas: ~/.cache/wallora/thumbs
-/// (Windows: %LOCALAPPDATA%\wallora\thumbs via dirs::cache_dir).
+/// Pasta de cache de miniaturas: ~/.cache/vistara-muralis/thumbs
+/// (Windows: %LOCALAPPDATA%\vistara-muralis\thumbs via dirs::cache_dir).
 pub fn thumb_cache_dir() -> PathBuf {
     let base = dirs::cache_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("wallora").join("thumbs")
+    base.join("vistara-muralis").join("thumbs")
 }

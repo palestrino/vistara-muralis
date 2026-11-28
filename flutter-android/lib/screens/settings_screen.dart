@@ -181,7 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           Text(
             _qualityDescription,
-            style: const TextStyle(color: WalloraTheme.textSecondary),
+            style: const TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
           const _SectionTitle('Troca automática diária'),
           Card(
@@ -232,7 +232,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 4),
           const Text(
             'Alternar: dia par usa o Bing, dia ímpar usa a NASA.',
-            style: TextStyle(color: WalloraTheme.textSecondary),
+            style: TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -286,7 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Sem chave própria, o app usa a DEMO_KEY (gratuita, limitada '
             'a 30 requisições por hora). Crie a sua em api.nasa.gov — '
             'é grátis e sem cartão.',
-            style: TextStyle(color: WalloraTheme.textSecondary),
+            style: TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -315,17 +315,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const Text(
             'A troca em segundo plano roda a cada 24h e pode atrasar '
             'por otimização de bateria. A verificação ao abrir o app '
-            'sempre funciona. No Android 12+, tire o Wallora da '
+            'sempre funciona. No Android 12+, tire o Vistara Muralis da '
             'otimização de bateria (Configurações do sistema → Apps → '
-            'Wallora → Bateria → Sem restrições) para a troca ser pontual.',
-            style: TextStyle(color: WalloraTheme.textSecondary),
+            'Vistara Muralis → Bateria → Sem restrições) para a troca ser pontual.',
+            style: TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
           const _SectionTitle('Fontes opcionais'),
           const Text(
             'Wallhaven, Reddit e Openverse funcionam sem chave. '
             'Unsplash e Pexels só aparecem com chave válida — '
             'nenhuma chave é embutida no app.',
-            style: TextStyle(color: WalloraTheme.textSecondary),
+            style: TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
           const SizedBox(height: 12),
           _apiKeyCard(
@@ -364,9 +364,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: ListTile(
               leading: const Icon(Icons.folder_outlined),
               title: const Text('Pasta de download'),
-              subtitle: const Text('Downloads/Wallora/'),
+              subtitle: const Text('Downloads/Vistara Muralis/'),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _snack('Os downloads ficam em Downloads/Wallora/.'),
+              onTap: () => _snack('Os downloads ficam em Downloads/Vistara Muralis/.'),
             ),
           ),
           const _SectionTitle('Sobre'),
@@ -415,7 +415,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 16),
           const Center(
             child: Text(
-              'Wallora 1.0.0',
+              'Vistara Muralis 1.0.0',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
@@ -424,7 +424,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Text(
               'Wallpapers de Wallhaven, Reddit, Openverse,\nUnsplash, Pexels, Bing e NASA — tema dark OLED.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: WalloraTheme.textSecondary),
+              style: TextStyle(color: VistaraMuralisTheme.textSecondary),
             ),
           ),
         ],
@@ -455,10 +455,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: WalloraTheme.accent.withOpacity(0.15),
+                    color: VistaraMuralisTheme.accent.withOpacity(0.15),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: WalloraTheme.accentSoft),
+                  child: Icon(icon, color: VistaraMuralisTheme.accentSoft),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -475,7 +475,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Text(
                         subtitle,
                         style: const TextStyle(
-                          color: WalloraTheme.textSecondary,
+                          color: VistaraMuralisTheme.textSecondary,
                         ),
                       ),
                     ],
@@ -535,7 +535,7 @@ class _SectionTitle extends StatelessWidget {
         style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: WalloraTheme.accentSoft,
+          color: VistaraMuralisTheme.accentSoft,
           letterSpacing: 1.2,
         ),
       ),

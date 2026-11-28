@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:wallora/models/wallpaper.dart';
-import 'package:wallora/styles.dart';
+import 'package:vistara_muralis/models/wallpaper.dart';
+import 'package:vistara_muralis/styles.dart';
 
 void main() {
   test('Wallpaper serializa e desserializa (favoritos)', () {
@@ -23,9 +23,9 @@ void main() {
   });
 
   test('Estilos cobrem os 15 estilos pedidos', () {
-    expect(WalloraStyles.all.length, 15);
+    expect(VistaraMuralisStyles.all.length, 15);
     expect(
-      WalloraStyles.all.map((s) => s.label).toList(),
+      VistaraMuralisStyles.all.map((s) => s.label).toList(),
       containsAll([
         'Todos',
         'Natureza',
@@ -47,9 +47,9 @@ void main() {
   });
 
   test('Busca por texto vence o estilo', () {
-    final style = WalloraStyles.byId('natureza');
+    final style = VistaraMuralisStyles.byId('natureza');
     expect(
-      WalloraStyles.queryFor(
+      VistaraMuralisStyles.queryFor(
         searchText: 'gato',
         style: style,
         source: 'wallhaven',
@@ -57,7 +57,7 @@ void main() {
       'gato',
     );
     expect(
-      WalloraStyles.queryFor(
+      VistaraMuralisStyles.queryFor(
         searchText: '',
         style: style,
         source: 'wallhaven',

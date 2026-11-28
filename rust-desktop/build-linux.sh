@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Wallora — build de release no Linux.
+# Vistara Muralis — build de release no Linux.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "== Wallora: verificando dependências do sistema (eframe/winit) =="
+echo "== Vistara Muralis: verificando dependências do sistema (eframe/winit) =="
 if command -v apt-get >/dev/null 2>&1; then
   sudo apt-get update
   sudo apt-get install -y pkg-config libxcb1-dev libxkbcommon-dev libx11-dev \
@@ -16,4 +16,4 @@ fi
 echo "== cargo build --release =="
 cargo build --release
 echo
-echo "Pronto: ./target/release/wallora"
+echo "Pronto: ./target/release/vistara-muralis"

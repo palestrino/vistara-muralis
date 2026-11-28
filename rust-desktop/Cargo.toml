@@ -1,13 +1,13 @@
 [package]
-name = "wallora"
+name = "vistara-muralis"
 version = "1.0.0"
 authors = ["Francisco de Assis"]
 edition = "2021"
-description = "Wallora — baixe e aplique wallpapers em alta qualidade (Windows e Linux)"
+description = "Vistara Muralis — baixe e aplique wallpapers em alta qualidade (Windows e Linux)"
 license = "MIT"
 
 [[bin]]
-name = "wallora"
+name = "vistara-muralis"
 path = "src/main.rs"
 
 [dependencies]
@@ -30,7 +30,7 @@ dirs = "6.0"
 # do sistema libayatana-appindicator3-dev (ver README).
 tray-icon = "0.20"
 
-# Ícone do .exe no Windows (assets/wallora.ico), embutido pelo build.rs.
+# Ícone do .exe no Windows (assets/vistara-muralis.ico), embutido pelo build.rs.
 # Só no Windows: no Linux esta dependência nem é compilada.
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
@@ -46,8 +46,8 @@ gtk = "0.18"
 # instala o binário em /usr/bin e o lançador + ícone no sistema.
 [package.metadata.deb]
 assets = [
-  ["assets/wallora.desktop", "usr/share/applications/", "644"],
-  ["assets/wallora-icon.png", "usr/share/icons/hicolor/256x256/apps/wallora.png", "644"],
+  ["assets/vistara-muralis.desktop", "usr/share/applications/", "644"],
+  ["assets/vistara-muralis-icon.png", "usr/share/icons/hicolor/256x256/apps/vistara-muralis.png", "644"],
 ]
 
 [profile.release]

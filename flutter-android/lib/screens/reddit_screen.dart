@@ -155,7 +155,7 @@ class _RedditScreenState extends State<RedditScreen> {
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: WalloraTheme.textSecondary,
+                color: VistaraMuralisTheme.textSecondary,
               ),
             ),
           ),
@@ -204,7 +204,7 @@ class _RedditScreenState extends State<RedditScreen> {
               'Somente posts com imagem (i.redd.it / preview / jpg, png, webp). Toque no post para ver em alta e aplicar.',
               style: TextStyle(
                 fontSize: 12,
-                color: WalloraTheme.textSecondary,
+                color: VistaraMuralisTheme.textSecondary,
               ),
             ),
           ),
@@ -225,7 +225,7 @@ class _RedditScreenState extends State<RedditScreen> {
             SizedBox(height: 16),
             Text(
               'Carregando r/…',
-              style: TextStyle(color: WalloraTheme.textSecondary),
+              style: TextStyle(color: VistaraMuralisTheme.textSecondary),
             ),
           ],
         ),
@@ -242,13 +242,13 @@ class _RedditScreenState extends State<RedditScreen> {
                 width: 72,
                 height: 72,
                 decoration: const BoxDecoration(
-                  color: WalloraTheme.surface,
+                  color: VistaraMuralisTheme.surface,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.cloud_off,
                   size: 36,
-                  color: WalloraTheme.textSecondary,
+                  color: VistaraMuralisTheme.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -260,7 +260,7 @@ class _RedditScreenState extends State<RedditScreen> {
               Text(
                 _error!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: WalloraTheme.textSecondary),
+                style: const TextStyle(color: VistaraMuralisTheme.textSecondary),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
@@ -284,13 +284,13 @@ class _RedditScreenState extends State<RedditScreen> {
                 width: 72,
                 height: 72,
                 decoration: const BoxDecoration(
-                  color: WalloraTheme.surface,
+                  color: VistaraMuralisTheme.surface,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.forum,
                   size: 36,
-                  color: WalloraTheme.textSecondary,
+                  color: VistaraMuralisTheme.textSecondary,
                 ),
               ),
               const SizedBox(height: 16),
@@ -302,7 +302,7 @@ class _RedditScreenState extends State<RedditScreen> {
               const Text(
                 'Este subreddit / ordenação não trouxe imagens. Tente outra ordenação ou outro subreddit.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: WalloraTheme.textSecondary),
+                style: TextStyle(color: VistaraMuralisTheme.textSecondary),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(

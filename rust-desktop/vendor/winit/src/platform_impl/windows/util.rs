@@ -255,7 +255,7 @@ pub type GetPointerTouchInfo =
 pub type GetPointerPenInfo =
     unsafe extern "system" fn(point_id: u32, pen_info: *mut POINTER_PEN_INFO) -> BOOL;
 
-// Patch Wallora (Vista): as APIs de toque e a de proteção de conteúdo só
+// Patch Vistara Muralis (Vista): as APIs de toque e a de proteção de conteúdo só
 // existem no Windows 7+. São resolvidas em tempo de execução (como o winit
 // já faz com as APIs de ponteiro acima) para o exe carregar no Vista.
 pub type RegisterTouchWindow = unsafe extern "system" fn(hwnd: HWND, flags: u32) -> BOOL;

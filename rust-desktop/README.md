@@ -1,4 +1,4 @@
-# Wallora — Desktop (Rust)
+# Vistara Muralis — Desktop (Rust)
 
 Aplicativo desktop para **Windows e Linux** que permite baixar e aplicar
 wallpapers em alta qualidade, com tema dark OLED.
@@ -29,17 +29,17 @@ wallpapers em alta qualidade, com tema dark OLED.
   do monitor principal e escolhe a maior variante de URL disponível que cubra
   essa resolução (Wallhaven: arquivo original; Reddit: maior preview;
   Openverse/Unsplash/Pexels: URL original). A resolução aparece no card.
-- **Download** em `~/Pictures/Wallora` (Windows: `Pictures\Wallora`) antes de aplicar.
+- **Download** em `~/Pictures/Vistara Muralis` (Windows: `Pictures\Vistara Muralis`) antes de aplicar.
 - **Aplicar papel de parede:** Windows via crate `wallpaper`
   (SystemParametersInfoW); Linux via crate `wallpaper` com fallback por DE
   (GNOME `gsettings picture-uri(-dark)`, KDE Plasma `qdbus`, XFCE
   `xfconf-query`, `feh --bg-fill`). O método usado aparece no log; se falhar,
   o erro mostra o comando manual.
-- **Favoritos** persistidos em JSON (`~/.config/wallora/favorites.json`).
+- **Favoritos** persistidos em JSON (`~/.config/vistara-muralis/favorites.json`).
 - **Configurações:** pasta de download, API keys Unsplash/Pexels, OLED puro
   (`#000000`) vs dark (`#121212`), lista de subreddits.
 - Miniaturas com carregamento assíncrono e cache em disco
-  (`~/.cache/wallora/thumbs`).
+  (`~/.cache/vistara-muralis/thumbs`).
 
 ## Compilar — Linux
 
@@ -70,7 +70,7 @@ Depois:
 ./build-linux.sh
 # ou manualmente:
 cargo build --release
-./target/release/wallora
+./target/release/vistara-muralis
 ```
 
 ## Compilar — Windows
@@ -83,7 +83,7 @@ do Visual Studio ou o Build Tools).
 .\build-windows.ps1
 # ou manualmente:
 cargo build --release --target x86_64-pc-windows-msvc
-.\target\x86_64-pc-windows-msvc\release\wallora.exe
+.\target\x86_64-pc-windows-msvc\release\vistara-muralis.exe
 ```
 
 Não há dependências extras no Windows: o binário usa a API nativa
@@ -107,8 +107,8 @@ Pré-requisitos (só na primeira vez):
 cargo wix --target x86_64-pc-windows-msvc
 ```
 
-Saída: `target\wix\wallora-1.0.0-x86_64.msi`. O instalador coloca o
-app em `C:\Program Files\wallora\bin\wallora.exe`, cria atalhos no
+Saída: `target\wix\vistara-muralis-1.0.0-x86_64.msi`. O instalador coloca o
+app em `C:\Program Files\vistara-muralis\bin\vistara-muralis.exe`, cria atalhos no
 Menu Iniciar e na Área de Trabalho, e registra a desinstalação em
 Configurações → Aplicativos (o MSI novo substitui o antigo: é só
 instalar por cima para atualizar). As telas do instalador são em
@@ -119,7 +119,7 @@ licença MIT exibida na instalação).
 ## Empacotar para Linux (.deb, AppImage, Flatpak)
 
 Os três usam o binário de `cargo build --release` e o lançador
-`assets/wallora.desktop` + ícone `assets/wallora-icon.png`. Scripts em
+`assets/vistara-muralis.desktop` + ícone `assets/vistara-muralis-icon.png`. Scripts em
 `packaging/` (rode dentro de `rust-desktop/`).
 
 ### .deb (Debian/Ubuntu)
@@ -127,36 +127,36 @@ Os três usam o binário de `cargo build --release` e o lançador
 ```bash
 bash packaging/build-deb.sh
 # instala o cargo-deb sozinho na primeira vez
-sudo apt install ./target/debian/wallora_1.0.0_amd64.deb
+sudo apt install ./target/debian/vistara-muralis_1.0.0_amd64.deb
 ```
 
-Instala o binário em `/usr/bin/wallora`, o lançador em
-`/usr/share/applications/wallora.desktop` e o ícone em
-`/usr/share/icons/hicolor/256x256/apps/wallora.png`. A lista de
+Instala o binário em `/usr/bin/vistara-muralis`, o lançador em
+`/usr/share/applications/vistara-muralis.desktop` e o ícone em
+`/usr/share/icons/hicolor/256x256/apps/vistara-muralis.png`. A lista de
 arquivos vive em `[package.metadata.deb]` no `Cargo.toml`.
 
 ### AppImage (qualquer distro)
 
 ```bash
 bash packaging/build-appimage.sh
-./Wallora-x86_64.AppImage
+./VistaraMuralis-x86_64.AppImage
 ```
 
 Baixa o `linuxdeploy` e o `appimagetool` na primeira vez e embute as
 bibliotecas que o binário precisa. Precisa de FUSE para rodar
 (`sudo apt install libfuse2` no Debian/Ubuntu); sem FUSE, dá para
-extrair e rodar: `./Wallora-x86_64.AppImage --appimage-extract &&
+extrair e rodar: `./VistaraMuralis-x86_64.AppImage --appimage-extract &&
 ./squashfs-root/AppRun`.
 
 ### Flatpak
 
 ```bash
 bash packaging/build-flatpak.sh
-flatpak --user install wallora.flatpak
-flatpak run io.github.palestrino.Wallora
+flatpak --user install vistara-muralis.flatpak
+flatpak run io.github.palestrino.VistaraMuralis
 ```
 
-O manifesto é `packaging/io.github.palestrino.Wallora.yaml`
+O manifesto é `packaging/io.github.palestrino.VistaraMuralis.yaml`
 (runtime `org.freedesktop.Platform` 24.08). Ele empacota o binário
 já compilado — o envio ao Flathub exigiria compilar do código-fonte
 com as dependências vendadas, que é outro trabalho.
@@ -181,9 +181,9 @@ mesmo padrão (copiar o `.so` no `build-flatpak.sh` e instalar em
 ## Ícone e janela do terminal
 
 - **Ícone**: o `.exe` carrega o ícone (quadrado violeta com "W"
-  branco) embutido de `assets/wallora.ico` pelo `build.rs` (crate
+  branco) embutido de `assets/vistara-muralis.ico` pelo `build.rs` (crate
   `winres`, só no Windows). A janela e a bandeja usam o mesmo desenho.
-  O instalador `.msi` usa `wix\wallora.ico` para o ícone do produto e
+  O instalador `.msi` usa `wix\vistara-muralis.ico` para o ícone do produto e
   dos atalhos.
 - **Sem terminal**: em `release` o app abre só a janela, sem a janela
   preta do terminal junto (`windows_subsystem = "windows"` no
@@ -196,14 +196,14 @@ mesmo padrão (copiar o `.so` no `build-flatpak.sh` e instalar em
 Esse erro significa que o `cargo` está compilando para o target **GNU**
 (`x86_64-pc-windows-gnu`) em vez do **MSVC** — o log mostra
 `CC_x86_64-pc-windows-gnu` e o `windows-sys` pedindo `dlltool.exe`.
-O target GNU exige o MinGW (`gcc.exe` + `dlltool.exe`); o Wallora usa MSVC.
+O target GNU exige o MinGW (`gcc.exe` + `dlltool.exe`); o Vistara Muralis usa MSVC.
 
 Correção (o `build-windows.ps1` já faz isso):
 
 ```powershell
 rustup toolchain install stable-x86_64-pc-windows-msvc
 rustup default stable-x86_64-pc-windows-msvc
-cd "C:\Users\<você>\Downloads\wallora-wallpapers-2026-11-16\rust-desktop"
+cd "C:\Users\<você>\Downloads\vistara-muralis-2026-11-16\rust-desktop"
 rustup override set stable-x86_64-pc-windows-msvc
 cargo clean
 cargo build --release --target x86_64-pc-windows-msvc
@@ -233,9 +233,9 @@ Em **Configurações → "🗓 Papel de parede automático"**:
 
 Como funciona por dentro:
 
-- O estado fica em `~/.config/wallora/daily_state.json`
+- O estado fica em `~/.config/vistara-muralis/daily_state.json`
   (`last_date`, `last_source`, `last_title`, `last_url`, `last_error`).
-- A imagem do dia é baixada para `Pictures/Wallora/daily/` e aplicada
+- A imagem do dia é baixada para `Pictures/Vistara Muralis/daily/` e aplicada
   com o mesmo método do botão Aplicar.
 - Se o APOD do dia for vídeo (a NASA publica vídeos alguns dias), o app
   tenta o APOD de ontem e, se também for vídeo, cai para o Bing do dia.
@@ -250,17 +250,17 @@ a janela):
 Windows — Agendador de Tarefas (uma vez, como administrador):
 
 ```powershell
-schtasks /create /tn "WalloraDiario" /tr "\"C:\Users\<você>\Downloads\wallora-wallpapers\rust-desktop\target\x86_64-pc-windows-msvc\release\wallora.exe\" --daily-once" /sc daily /st 08:00
+schtasks /create /tn "VistaraMuralisDiario" /tr "\"C:\Users\<você>\Downloads\vistara-muralis\rust-desktop\target\x86_64-pc-windows-msvc\release\vistara-muralis.exe\" --daily-once" /sc daily /st 08:00
 ```
 
 Linux — systemd timer (arquivos em `~/.config/systemd/user/`):
 
 ```ini
-# wallora-daily.service
+# vistara-muralis-daily.service
 [Service]
-ExecStart=%h/wallora-wallpapers/rust-desktop/target/release/wallora --daily-once
+ExecStart=%h/vistara-muralis/rust-desktop/target/release/vistara-muralis --daily-once
 
-# wallora-daily.timer
+# vistara-muralis-daily.timer
 [Timer]
 OnCalendar=daily
 Persistent=true
@@ -269,7 +269,7 @@ WantedBy=timers.target
 ```
 
 ```bash
-systemctl --user enable --now wallora-daily.timer
+systemctl --user enable --now vistara-muralis-daily.timer
 ```
 
 ## Rodar em 2º plano (bandeja do sistema)
@@ -277,9 +277,9 @@ systemctl --user enable --now wallora-daily.timer
 Em **Configurações → "🖥 Rodar em 2º plano"**:
 
 - **Ativar ícone na bandeja** (ligado por padrão): mostra o ícone do
-  Wallora (quadrado violeta com "W" branco, desenhado em código, sem
+  Vistara Muralis (quadrado violeta com "W" branco, desenhado em código, sem
   arquivo externo) na bandeja do sistema, com o menu:
-  - **Abrir o Wallora** — mostra/restaura a janela (o clique no ícone
+  - **Abrir o Vistara Muralis** — mostra/restaura a janela (o clique no ícone
     faz o mesmo).
   - **Aplicar o de hoje (Bing/NASA)** — aplica a imagem do dia na hora.
   - **Sair** — encerra o app de verdade.
@@ -289,10 +289,10 @@ Em **Configurações → "🖥 Rodar em 2º plano"**:
   Para sair de verdade, use "Sair" no menu da bandeja.
 - **Iniciar com o sistema** (desligado por padrão): o app abre já
   minimizado na bandeja ao ligar o computador.
-  - Windows: cria a entrada `Wallora` em
+  - Windows: cria a entrada `Vistara Muralis` em
     `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` apontando para
     o exe atual com `--minimized` (via `reg.exe`, sem nova dependência).
-  - Linux: cria `~/.config/autostart/wallora.desktop`
+  - Linux: cria `~/.config/autostart/vistara-muralis.desktop`
     (`Exec="<exe>" --minimized`).
   - Desligar remove a entrada/arquivo. O status aparece na seção.
 - **Botão "Minimizar para a bandeja agora":** testa o comportamento sem
@@ -302,12 +302,12 @@ Outras formas de abrir minimizado / sem janela:
 
 ```powershell
 # Windows — abrir já na bandeja:
-.\target\x86_64-pc-windows-msvc\release\wallora.exe --minimized
+.\target\x86_64-pc-windows-msvc\release\vistara-muralis.exe --minimized
 ```
 
 ```bash
 # Linux — abrir já na bandeja:
-./target/release/wallora --minimized
+./target/release/vistara-muralis --minimized
 ```
 
 **Limites honestos:**
@@ -327,16 +327,16 @@ Outras formas de abrir minimizado / sem janela:
 
 1. Abra o app, busque por texto ou escolha um estilo (ex.: AMOLED).
 2. Clique num wallpaper para ver a prévia em alta, a resolução e a fonte.
-3. Clique em **Aplicar** (baixa em alta qualidade para `Pictures/Wallora`
+3. Clique em **Aplicar** (baixa em alta qualidade para `Pictures/Vistara Muralis`
    e aplica como papel de parede) ou **Baixar** (só salva o arquivo).
 4. O método usado aparece na barra de status e no log (aba Configurações).
    Se falhar, o erro traz o comando manual — ex. no GNOME:
-   `gsettings set org.gnome.desktop.background picture-uri "file:///home/<você>/Pictures/Wallora/wallora-....jpg"`.
+   `gsettings set org.gnome.desktop.background picture-uri "file:///home/<você>/Pictures/Vistara Muralis/vistara-muralis-....jpg"`.
 
 ## Fontes e limites honestos
 
 - **Wallhaven:** API pública, sem chave, só conteúdo SFW (`purity=100`).
-- **Reddit:** JSON público, sem login, com `User-Agent: Wallora/1.0`.
+- **Reddit:** JSON público, sem login, com `User-Agent: VistaraMuralis/1.0`.
   O Reddit pode limitar requisições anônimas (HTTP 429) — nesse caso aguarde
   alguns minutos. Só posts com imagem entram na grade.
 - **Openverse:** API pública, sem chave; só imagens com licença aberta.

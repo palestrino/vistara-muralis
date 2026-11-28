@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Vistara Muralis
+GenericName=Wallpaper App
+Comment=Wallpapers em alta qualidade
+Exec=vistara-muralis
+Icon=vistara-muralis
+Terminal=false
+Categories=Graphics;Utility;
+StartupWMClass=vistara-muralis

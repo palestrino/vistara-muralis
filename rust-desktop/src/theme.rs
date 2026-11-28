@@ -1,4 +1,4 @@
-//! Sistema visual do Wallora (tema dark OLED).
+//! Sistema visual do Vistara Muralis (tema dark OLED).
 //!
 //! Paleta fixa:
 //! - fundo OLED puro `#000000`, superfícies `#0F0F0F`, cards `#161616`
@@ -65,8 +65,8 @@ pub fn apply(ctx: &egui::Context, oled_pure: bool) {
     ctx.set_style(style);
 }
 
-/// Marca do Wallora: quadrado violeta arredondado com "W" branco +
-/// o texto "Wallora" ao lado. O "W" é desenhado duas vezes com um
+/// Marca do Vistara Muralis: quadrado violeta arredondado com "V" branco +
+/// o texto "Vistara Muralis" ao lado. O "V" é desenhado duas vezes com um
 /// pequeno deslocamento (negrito falso): o egui 0.29 não tem peso
 /// negrito na fonte padrão — `RichText::strong()` só clareia a cor.
 pub fn logo(ui: &mut egui::Ui) {
@@ -75,16 +75,16 @@ pub fn logo(ui: &mut egui::Ui) {
     let painter = ui.painter();
     painter.rect_filled(rect, Rounding::same(11.0), ACCENT);
     let font = FontId::new(26.0, egui::FontFamily::Proportional);
-    painter.text(rect.center(), Align2::CENTER_CENTER, "W", font.clone(), TEXT);
+    painter.text(rect.center(), Align2::CENTER_CENTER, "V", font.clone(), TEXT);
     painter.text(
         rect.center() + egui::vec2(0.8, 0.0),
         Align2::CENTER_CENTER,
-        "W",
+        "V",
         font,
         TEXT,
     );
     ui.add_space(10.0);
-    ui.label(RichText::new("Wallora").size(32.0).strong());
+    ui.label(RichText::new("Vistara Muralis").size(32.0).strong());
 }
 
 /// Título grande de seção.

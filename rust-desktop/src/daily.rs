@@ -3,7 +3,7 @@
 //! Como funciona:
 //! - Se `daily_enabled` estiver ligado e a última troca não foi hoje,
 //!   busca a imagem do dia da fonte configurada, baixa em
-//!   `~/Pictures/Wallora/daily/` e aplica via `apply.rs`.
+//!   `~/Pictures/Vistara Muralis/daily/` e aplica via `apply.rs`.
 //! - Fonte "Alternar": dia par do mês = Bing, dia ímpar = NASA.
 //! - Se o APOD do dia for vídeo, tenta o APOD de ontem e, se também
 //!   for vídeo, cai para o Bing do dia.
@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Estado persistido em `~/.config/wallora/daily_state.json`.
+/// Estado persistido em `~/.config/vistara-muralis/daily_state.json`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct DailyState {
@@ -38,7 +38,7 @@ pub struct DailyState {
 impl DailyState {
     pub fn path() -> PathBuf {
         let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-        base.join("wallora").join("daily_state.json")
+        base.join("vistara-muralis").join("daily_state.json")
     }
 
     pub fn load() -> DailyState {

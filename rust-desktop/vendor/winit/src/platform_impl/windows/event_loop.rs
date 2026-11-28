@@ -634,7 +634,7 @@ const MIN_WAIT: Duration = Duration::from_nanos(100);
 
 fn create_high_resolution_timer() -> Option<OwnedHandle> {
     unsafe {
-        // Patch Wallora (Vista): CreateWaitableTimerExW só existe no Windows 7+.
+        // Patch Vistara Muralis (Vista): CreateWaitableTimerExW só existe no Windows 7+.
         // CreateWaitableTimerW existe desde o Vista; perde só a precisão extra
         // do flag CREATE_WAITABLE_TIMER_HIGH_RESOLUTION (Win10 1803+).
         let handle: HANDLE = CreateWaitableTimerW(ptr::null(), FALSE, ptr::null());
@@ -1929,7 +1929,7 @@ unsafe fn public_window_callback_inner(
         },
 
         WM_TOUCH => {
-            // Patch Wallora (Vista): GetTouchInputInfo/CloseTouchInputHandle só
+            // Patch Vistara Muralis (Vista): GetTouchInputInfo/CloseTouchInputHandle só
             // existem no Windows 7+; sem elas os eventos de toque são ignorados.
             if let (Some(get_touch_input_info), Some(close_touch_input_handle)) =
                 (*util::GET_TOUCH_INPUT_INFO, *util::CLOSE_TOUCH_INPUT_HANDLE)

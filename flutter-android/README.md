@@ -1,4 +1,4 @@
-# Wallora — Android (Flutter)
+# Vistara Muralis — Android (Flutter)
 
 App Android para baixar e aplicar wallpapers em alta qualidade, de várias fontes.
 UI em pt-BR, tema dark OLED (fundo `#000000` puro, cards `#0F0F0F`, texto branco,
@@ -11,7 +11,7 @@ acento `#7C5CFF`).
 - **Fontes** (seletor na tela Explorar):
   - **Wallhaven** — API pública, sem chave (`wallhaven.cc/api/v1/search`).
   - **Reddit** — JSON público, sem chave (`reddit.com/r/<sub>/hot.json`,
-    User-Agent `Wallora/1.0`).
+    User-Agent `VistaraMuralis/1.0`).
   - **Openverse** — API pública, sem chave (`api.openverse.org/v1/images/`).
   - **Unsplash** e **Pexels** — opcionais, com campo de API key em
     Configurações. Sem chave, a fonte fica desabilitada com aviso.
@@ -43,7 +43,7 @@ acento `#7C5CFF`).
   Economizar dados.
 - **Aplicar**: Tela inicial, Tela de bloqueio ou Ambas
   (`wallpaper_manager_flutter`: `HOME_SCREEN` / `LOCK_SCREEN` / `BOTH_SCREENS`).
-- **Baixar**: salva em `Downloads/Wallora/` (visível na galeria), com
+- **Baixar**: salva em `Downloads/Vistara Muralis/` (visível na galeria), com
   permissão de armazenamento/fotos pedida na hora.
 - **Troca automática diária** (Configurações → "Troca automática
   diária"): com o interruptor ligado, o app aplica sozinho a foto do
@@ -104,7 +104,7 @@ flutter-android/
     │                                     # WRITE/READ_EXTERNAL_STORAGE,
     │                                     # READ_MEDIA_IMAGES
     ├── app/build.gradle.kts              # minSdk 21, targetSdk 34
-    └── app/src/main/kotlin/com/wallora/app/MainActivity.kt
+    └── app/src/main/kotlin/com/vistara-muralis/app/MainActivity.kt
 ```
 
 ## Como compilar o APK
@@ -133,7 +133,7 @@ flutter run
 1. Copie `app-release.apk` para o celular (USB, Drive, etc.).
 2. No celular, toque no APK e permita "Instalar apps desconhecidos" para o
    app usado (Arquivos/navegador), se pedido.
-3. Abra o **Wallora**, conceda a permissão de fotos/armazenamento quando
+3. Abra o **Vistara Muralis**, conceda a permissão de fotos/armazenamento quando
    baixar ou aplicar o primeiro wallpaper.
 
 > O `build.gradle.kts` de release usa temporariamente a chave de debug
@@ -149,7 +149,7 @@ flutter run
 3. Na tela de detalhe, confira a resolução da imagem e a do aparelho.
 4. Toque em **Aplicar** e escolha **Tela inicial**, **Tela de bloqueio** ou
    **Ambas**. O app baixa a maior variante disponível e aplica.
-   - **Baixar** salva uma cópia em `Downloads/Wallora/` sem aplicar.
+   - **Baixar** salva uma cópia em `Downloads/Vistara Muralis/` sem aplicar.
    - O coração salva o wallpaper em **Favoritos**.
 
 ## Troca automática diária (Bing e NASA)
@@ -177,7 +177,7 @@ volta até 3 dias e, se não achar foto, cai para o Bing do dia.
 Agendamento (duas frentes, de propósito):
 
 1. **WorkManager** (`workmanager: ^0.5.2`, registrado em `main.dart`):
-   tarefa periódica de 24h (`wallora-daily`) com rede, cujo callback chama
+   tarefa periódica de 24h (`vistara-muralis-daily`) com rede, cujo callback chama
    `maybeApplyDaily()`.
 2. **Verificação na abertura do app** (`HomeShell.initState`): chama
    `maybeApplyDaily()` toda vez que o app abre. Esse é o caminho
@@ -212,7 +212,7 @@ existe (verificado com HEAD); senão usa a URL padrão 1920x1080.
 - ✅ Verificado aqui: `pubspec.yaml` é YAML válido (dependências e
   `environment` lidos por `python3 -c yaml.safe_load`); balanceamento de
   `{}`/`()`/`[]` em todos os 17 arquivos `.dart` (sem divergência); todos os
-  imports relativos e `package:wallora/...` apontam para arquivos existentes;
+  imports relativos e `package:vistara_muralis/...` apontam para arquivos existentes;
   correção aplicada de dois erros que quebrariam a compilação
   (`Icons.reddit` não existe no Material Icons → `Icons.forum`; membro
   `static` dentro de `extension` não é permitido em Dart → movido para
@@ -231,7 +231,7 @@ Mesma limitação: Flutter/Dart continuam ausentes nesta VM, então
 
 - ✅ Balanceamento de `{}`/`()`/`[]` em todos os `.dart` de `lib/`
   (script Python ignorando strings e comentários) — sem divergência.
-- ✅ Todos os imports relativos e `package:wallora/...` apontam para
+- ✅ Todos os imports relativos e `package:vistara_muralis/...` apontam para
   arquivos existentes; `cached_network_image` só em `detail_screen.dart`
   e `widgets/wallpaper_card.dart`.
 - ✅ Nenhuma referência restante ao que foi removido (`BottomNavigationBar`,
@@ -259,7 +259,7 @@ Mesma limitação: Flutter/Dart continuam ausentes nesta VM, então
   alterados (`bing_service.dart`, `nasa_service.dart`, `daily_service.dart`,
   `main.dart`, `home_screen.dart`, `settings_screen.dart`,
   `models/wallpaper.dart`, `styles.dart`) — sem divergência.
-- ✅ Todos os imports relativos e `package:wallora/...` apontam para
+- ✅ Todos os imports relativos e `package:vistara_muralis/...` apontam para
   arquivos existentes; `package:workmanager/workmanager.dart` foi
   adicionado ao `pubspec.yaml` (`workmanager: ^0.5.2`, compatível com
   Dart `>=3.4.0` e Flutter `>=3.22.0` do projeto).
@@ -270,8 +270,8 @@ Mesma limitação: Flutter/Dart continuam ausentes nesta VM, então
 
 **Limite honesto:** a troca automática depende do app abrir ou do
 WorkManager rodar. No Android 12+, para a troca ser pontual, pode ser
-necessário tirar o Wallora da otimização de bateria (Configurações do
-sistema → Apps → Wallora → Bateria → Sem restrições) — o app avisa isso
+necessário tirar o Vistara Muralis da otimização de bateria (Configurações do
+sistema → Apps → Vistara Muralis → Bateria → Sem restrições) — o app avisa isso
 na própria tela de Configurações.
 
 **Falta verificar num PC com Flutter:** `flutter pub get` (resolver o

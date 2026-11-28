@@ -57,7 +57,7 @@ class _DetailScreenState extends State<DetailScreen> {
             if (success)
               const Icon(
                 Icons.check_circle,
-                color: WalloraTheme.success,
+                color: VistaraMuralisTheme.success,
                 size: 20,
               ),
             if (success) const SizedBox(width: 8),
@@ -118,7 +118,7 @@ class _DetailScreenState extends State<DetailScreen> {
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Text(
                   'Escolha onde o wallpaper será aplicado.',
-                  style: TextStyle(color: WalloraTheme.textSecondary),
+                  style: TextStyle(color: VistaraMuralisTheme.textSecondary),
                 ),
               ),
               _ApplyOption(
@@ -224,7 +224,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     child: Center(child: CircularProgressIndicator()),
                   ),
                   errorWidget: (_, __, ___) => Container(
-                    color: WalloraTheme.card,
+                    color: VistaraMuralisTheme.card,
                     height: 420,
                     child: const Center(
                       child: Icon(Icons.broken_image, color: Colors.grey),
@@ -327,7 +327,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     'O download e a aplicação usam a maior variante que a fonte oferece para a resolução do seu aparelho.',
                     style: TextStyle(
                       fontSize: 12,
-                      color: WalloraTheme.textSecondary,
+                      color: VistaraMuralisTheme.textSecondary,
                     ),
                   ),
                 ],
@@ -340,8 +340,8 @@ class _DetailScreenState extends State<DetailScreen> {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           decoration: const BoxDecoration(
-            color: WalloraTheme.background,
-            border: Border(top: BorderSide(color: WalloraTheme.cardBorder)),
+            color: VistaraMuralisTheme.background,
+            border: Border(top: BorderSide(color: VistaraMuralisTheme.cardBorder)),
           ),
           child: _busy
               ? const SizedBox(
@@ -391,10 +391,10 @@ class _DetailScreenState extends State<DetailScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: WalloraTheme.accent.withOpacity(0.15),
+              color: VistaraMuralisTheme.accent.withOpacity(0.15),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 18, color: WalloraTheme.accentSoft),
+            child: Icon(icon, size: 18, color: VistaraMuralisTheme.accentSoft),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -405,7 +405,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   label,
                   style: const TextStyle(
                     fontSize: 12,
-                    color: WalloraTheme.textSecondary,
+                    color: VistaraMuralisTheme.textSecondary,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -474,10 +474,10 @@ class _ApplyOption extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: WalloraTheme.accent.withOpacity(0.15),
+          color: VistaraMuralisTheme.accent.withOpacity(0.15),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: WalloraTheme.accentSoft),
+        child: Icon(icon, color: VistaraMuralisTheme.accentSoft),
       ),
       title: Text(title),
       subtitle: Text(subtitle),

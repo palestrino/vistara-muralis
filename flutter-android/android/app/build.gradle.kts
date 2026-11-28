@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.wallora.app"
+    namespace = "com.vistaramuralis.app"
     // Flutter 3.50 / AGP 9.1: compileSdk 36, mínimo API 24.
     compileSdk = 36
     // O Flutter 3.50 pede o NDK 28.2.13676358, mas o repositório
@@ -16,7 +16,7 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "com.wallora.app"
+        applicationId = "com.vistaramuralis.app"
         // Mínimo Android 7.0 (API 24), alvo Android 16 (API 36).
         minSdk = 24
         targetSdk = 36

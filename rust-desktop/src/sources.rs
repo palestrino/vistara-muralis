@@ -2,7 +2,7 @@
 //!
 //! - Wallhaven: API pública, sem chave — https://wallhaven.cc/api/v1/search
 //! - Reddit: JSON público — https://www.reddit.com/r/<sub>/hot.json
-//!   (User-Agent `Wallora/1.0`; sem login, respeitando o rate limit do Reddit)
+//!   (User-Agent `VistaraMuralis/1.0`; sem login, respeitando o rate limit do Reddit)
 //! - Openverse: API pública, sem chave — https://api.openverse.org/v1/images/
 //! - Unsplash: precisa de Access Key (grátis em https://unsplash.com/developers)
 //! - Pexels: precisa de API key (grátis em https://www.pexels.com/api/)
@@ -13,7 +13,7 @@
 use crate::models::{Settings, SourceKind, Style, WallpaperItem};
 use serde_json::Value;
 
-const UA: &str = "Wallora/1.0 (wallpaper app; contato: github.com/palestrino)";
+const UA: &str = "VistaraMuralis/1.0 (wallpaper app; contato: github.com/palestrino)";
 
 pub fn http_client() -> reqwest::blocking::Client {
     reqwest::blocking::Client::builder()
@@ -797,7 +797,7 @@ pub fn download_full(item: &WallpaperItem, download_dir: &std::path::Path) -> Re
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
         .collect();
-    let path = download_dir.join(format!("wallora-{safe_id}.{ext}"));
+    let path = download_dir.join(format!("vistara-muralis-{safe_id}.{ext}"));
     std::fs::write(&path, &bytes).map_err(|e| format!("não consegui salvar em {}: {e}", path.display()))?;
     Ok(path)
 }

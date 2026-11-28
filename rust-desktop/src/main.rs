@@ -1,4 +1,4 @@
-//! Wallora — aplicativo desktop (Windows e Linux) para baixar e aplicar
+//! Vistara Muralis — aplicativo desktop (Windows e Linux) para baixar e aplicar
 //! wallpapers em alta qualidade, com tema dark OLED.
 //!
 //! UI em pt-BR. Fontes: Wallhaven, Reddit, Openverse, Unsplash e Pexels.
@@ -154,7 +154,7 @@ impl App {
         let launcher_status = if tray::launcher_installed() {
             "Lançador instalado no menu de aplicativos.".into()
         } else {
-            "O Wallora ainda não está no menu de aplicativos.".into()
+            "O Vistara Muralis ainda não está no menu de aplicativos.".into()
         };
         let mut app = App {
             reddit_sub: settings.subreddits.first().cloned().unwrap_or_else(|| "wallpapers".into()),
@@ -175,7 +175,7 @@ impl App {
             pending_full: HashSet::new(),
             tx,
             rx,
-            log: vec!["Wallora iniciado.".into()],
+            log: vec!["Vistara Muralis iniciado.".into()],
             status: "Buscando wallpapers populares…".into(),
             searching: true,
             last_error: None,
@@ -1207,7 +1207,7 @@ impl App {
                         );
                     }
                     ui.label(
-                        egui::RichText::new("As imagens do dia ficam em Pictures/Wallora/daily/. A troca só acontece com o app aberto — para trocar com o app fechado, agende o app com --daily-once (ver README).")
+                        egui::RichText::new("As imagens do dia ficam em Pictures/Vistara Muralis/daily/. A troca só acontece com o app aberto — para trocar com o app fechado, agende o app com --daily-once (ver README).")
                             .small()
                             .color(theme::MUTED),
                     );
@@ -1292,7 +1292,7 @@ impl App {
             theme::section_card(
                 ui,
                 "📋 Menu de aplicativos",
-                "Instala o lançador do Wallora no menu do sistema, para abrir pelo menu em vez de rodar o binário na mão.",
+                "Instala o lançador do Vistara Muralis no menu do sistema, para abrir pelo menu em vez de rodar o binário na mão.",
                 |ui| {
                     if tray::launcher_installed() {
                         if theme::primary_button(ui, "🗑  Remover do menu de aplicativos").clicked() {
@@ -1524,7 +1524,7 @@ impl eframe::App for App {
         if self.minimize_now {
             self.minimize_now = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-            self.status = "Wallora minimizado para a bandeja do sistema.".into();
+            self.status = "Vistara Muralis minimizado para a bandeja do sistema.".into();
         }
 
         // Fechar a janela minimiza para a bandeja (não encerra), quando
@@ -1537,7 +1537,7 @@ impl eframe::App for App {
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
-            self.status = "Wallora continua rodando na bandeja do sistema.".into();
+            self.status = "Vistara Muralis continua rodando na bandeja do sistema.".into();
             self.log("Janela minimizada para a bandeja.".to_string());
         }
 
@@ -1674,12 +1674,12 @@ impl eframe::App for App {
 fn main() -> eframe::Result<()> {
     // Modo sem interface para agendadores (Agendador de Tarefas no
     // Windows / systemd timer no Linux): aplica a troca do dia e sai.
-    // Uso: `wallora --daily-once` (ver README).
+    // Uso: `vistara-muralis --daily-once` (ver README).
     if std::env::args().any(|a| a == "--daily-once") {
         let settings = Settings::load();
         let mut state = daily::DailyState::load();
         let outcome = daily::maybe_apply_daily(&settings, &mut state);
-        println!("[wallora] {}", outcome.message);
+        println!("[vistara-muralis] {}", outcome.message);
         std::process::exit(0);
     }
 
@@ -1688,10 +1688,10 @@ fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1280.0, 860.0])
-            .with_title("Wallora — Wallpapers")
+            .with_title("Vistara Muralis — Wallpapers")
             .with_visible(!minimized)
             // Ícone da janela (barra de título e barra de tarefas): o
-            // mesmo "W" violeta da bandeja (tray.rs), 64x64 RGBA.
+            // mesmo "V" violeta da bandeja (tray.rs), 64x64 RGBA.
             .with_icon(std::sync::Arc::new(egui::IconData {
                 rgba: tray::build_icon_rgba(),
                 width: 64,
@@ -1700,7 +1700,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "Wallora",
+        "Vistara Muralis",
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc)))),
     )

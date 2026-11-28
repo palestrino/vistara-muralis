@@ -22,7 +22,7 @@ class StyleCategory {
   });
 }
 
-class WalloraStyles {
+class VistaraMuralisStyles {
   static const List<StyleCategory> all = [
     StyleCategory(
       id: 'todos',

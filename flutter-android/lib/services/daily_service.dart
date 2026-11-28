@@ -41,13 +41,13 @@ enum DailyTarget {
 
 /// Configuração + estado da troca diária, em SharedPreferences.
 class DailyStore {
-  static const String _enabledKey = 'wallora_daily_enabled';
-  static const String _sourceKey = 'wallora_daily_source';
-  static const String _targetKey = 'wallora_daily_target';
-  static const String _nasaKeyKey = 'wallora_nasa_api_key';
-  static const String _lastDateKey = 'wallora_daily_last_date';
-  static const String _lastSourceKey = 'wallora_daily_last_source';
-  static const String _lastTitleKey = 'wallora_daily_last_title';
+  static const String _enabledKey = 'vistara-muralis_daily_enabled';
+  static const String _sourceKey = 'vistara-muralis_daily_source';
+  static const String _targetKey = 'vistara-muralis_daily_target';
+  static const String _nasaKeyKey = 'vistara-muralis_nasa_api_key';
+  static const String _lastDateKey = 'vistara-muralis_daily_last_date';
+  static const String _lastSourceKey = 'vistara-muralis_daily_last_source';
+  static const String _lastTitleKey = 'vistara-muralis_daily_last_title';
 
   /// Chave pública de demonstração da NASA (30 req/hora, 50/dia).
   /// Recomenda-se criar a chave própria em https://api.nasa.gov.

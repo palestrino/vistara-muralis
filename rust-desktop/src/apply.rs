@@ -211,5 +211,5 @@ fn apply_linux_fallback(_path: &Path) -> Result<String, String> {
 }
 
 fn log_line(msg: &str) {
-    eprintln!("[wallora] {msg}");
+    eprintln!("[vistara-muralis] {msg}");
 }

@@ -1,13 +1,13 @@
 # Patches para compatibilidade com Windows Vista
 
-O exe normal do Wallora (target `x86_64-pc-windows-msvc`, Rust estável)
+O exe normal do Vistara Muralis (target `x86_64-pc-windows-msvc`, Rust estável)
 não carrega no Windows Vista: o loader falha com "Ponto de entrada não
 encontrado" porque o binário importa funções que só existem no Win7+.
 
 O exe compatível com Vista é cross-compilado nesta VM (Linux) com o
 target `x86_64-win7-windows-gnu` + std compilada da fonte. A prova de
 compatibilidade é a tabela de imports do exe: `x86_64-w64-mingw32-objdump -p
-wallora.exe` não pode conter nenhuma função Win7+ (ver lista abaixo).
+vistara-muralis.exe` não pode conter nenhuma função Win7+ (ver lista abaixo).
 
 ## Como reproduzir o build
 
@@ -22,7 +22,7 @@ patch -p1 < rust-desktop/patches/std-vista-waitable-timer.patch
 # 2. Build (o -Zbuild-std compila a std com o patch + o compat do target win7)
 cd rust-desktop
 cargo +nightly build -Zbuild-std --target x86_64-win7-windows-gnu --release
-# exe em target/x86_64-win7-windows-gnu/release/wallora.exe
+# exe em target/x86_64-win7-windows-gnu/release/vistara-muralis.exe
 ```
 
 ## O que foi corrigido (e onde)

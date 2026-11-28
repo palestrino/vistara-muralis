@@ -1,11 +1,11 @@
-//! Favoritos persistidos em JSON (~/.config/wallora/favorites.json).
+//! Favoritos persistidos em JSON (~/.config/vistara-muralis/favorites.json).
 
 use crate::models::WallpaperItem;
 use std::path::PathBuf;
 
 pub fn favorites_path() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("wallora").join("favorites.json")
+    base.join("vistara-muralis").join("favorites.json")
 }
 
 pub fn load() -> Vec<WallpaperItem> {

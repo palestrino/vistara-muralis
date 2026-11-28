@@ -1,8 +1,8 @@
-pkgbase = wallora-git
+pkgbase = vistara-muralis-git
 	pkgdesc = Wallpapers em alta qualidade — Bing do dia, NASA APOD, Wallhaven, Reddit e mais
 	pkgver = r19.0323c90
 	pkgrel = 1
-	url = https://github.com/palestrino/wallora-wallpapers
+	url = https://github.com/palestrino/vistara-muralis
 	arch = x86_64
 	license = MIT
 	makedepends = cargo
@@ -17,9 +17,9 @@ pkgbase = wallora-git
 	depends = wayland
 	depends = openssl
 	depends = hicolor-icon-theme
-	provides = wallora
-	conflicts = wallora
-	source = wallora-git::git+https://github.com/palestrino/wallora-wallpapers.git#branch=main
+	provides = vistara-muralis
+	conflicts = vistara-muralis
+	source = vistara-muralis-git::git+https://github.com/palestrino/vistara-muralis.git#branch=main
 	sha256sums = SKIP
 
-pkgname = wallora-git
+pkgname = vistara-muralis-git

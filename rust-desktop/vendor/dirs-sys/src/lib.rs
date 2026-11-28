@@ -147,7 +147,7 @@ use std::slice;
 
 use super::windows::Win32::UI::Shell;
 
-// Patch Wallora (Vista): CoTaskMemFree vive em ole32.dll no Vista/Win7.
+// Patch Vistara Muralis (Vista): CoTaskMemFree vive em ole32.dll no Vista/Win7.
 // No Win8+ ela foi para combase.dll, e o windows-sys (>= 0.59) a declara
 // lá — o que fazia o loader do Vista recusar o exe inteiro ("não foi
 // encontrado combase.dll"), mesmo a função existindo no sistema.

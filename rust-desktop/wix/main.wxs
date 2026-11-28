@@ -60,7 +60,7 @@
 
     <Product
         Id='*'
-        Name='wallora'
+        Name='vistara-muralis'
         UpgradeCode='6DF0DDE7-1322-4D54-9686-381DDCDF7715'
         Manufacturer='Francisco de Assis'
         Language='1033'
@@ -74,7 +74,7 @@
              4.5 ("requires a newer version"). Não voltar para 450. -->
         <Package Id='*'
             Keywords='Installer'
-            Description='Wallora — baixe e aplique wallpapers em alta qualidade (Windows e Linux)'
+            Description='Vistara Muralis — baixe e aplique wallpapers em alta qualidade (Windows e Linux)'
             Manufacturer='Francisco de Assis'
             InstallerVersion='405'
             Languages='1033'
@@ -88,15 +88,15 @@
             DowngradeErrorMessage='A newer version of [ProductName] is already installed. Setup will now exit.'/>
 
         <Media Id='1' Cabinet='media1.cab' EmbedCab='yes' DiskPrompt='CD-ROM #1'/>
-        <Property Id='DiskPrompt' Value='wallora Installation'/>
+        <Property Id='DiskPrompt' Value='vistara-muralis Installation'/>
 
         <Directory Id='TARGETDIR' Name='SourceDir'>
             <Directory Id='ProgramMenuFolder' Name='Programs'>
-                <Directory Id='ApplicationProgramsFolder' Name='Wallora'/>
+                <Directory Id='ApplicationProgramsFolder' Name='Vistara Muralis'/>
             </Directory>
             <Directory Id='DesktopFolder' Name='Desktop'/>
             <Directory Id='$(var.PlatformProgramFilesFolder)' Name='PFiles'>
-                <Directory Id='APPLICATIONFOLDER' Name='wallora'>
+                <Directory Id='APPLICATIONFOLDER' Name='vistara-muralis'>
                     <!--
                       Disabling the license sidecar file in the installer is a two step process:
 
@@ -115,33 +115,33 @@
                         <Component Id='binary0' Guid='*'>
                             <File
                                 Id='exe0'
-                                Name='wallora.exe'
+                                Name='vistara-muralis.exe'
                                 DiskId='1'
-                                Source='$(var.CargoTargetBinDir)\wallora.exe'
+                                Source='$(var.CargoTargetBinDir)\vistara-muralis.exe'
                                 KeyPath='yes'/>
                         </Component>
                         <!-- Atalhos no Menu Iniciar e na Área de Trabalho. -->
                         <Component Id='Shortcuts' Guid='*'>
                             <Shortcut
                                 Id='StartMenuShortcut'
-                                Name='Wallora'
+                                Name='Vistara Muralis'
                                 Directory='ApplicationProgramsFolder'
                                 Icon='ProductICO'
-                                Description='Wallora — wallpapers em alta qualidade'
-                                Target='[Bin]wallora.exe'
+                                Description='Vistara Muralis — wallpapers em alta qualidade'
+                                Target='[Bin]vistara-muralis.exe'
                                 WorkingDirectory='Bin'/>
                             <Shortcut
                                 Id='DesktopShortcut'
-                                Name='Wallora'
+                                Name='Vistara Muralis'
                                 Directory='DesktopFolder'
                                 Icon='ProductICO'
-                                Description='Wallora — wallpapers em alta qualidade'
-                                Target='[Bin]wallora.exe'
+                                Description='Vistara Muralis — wallpapers em alta qualidade'
+                                Target='[Bin]vistara-muralis.exe'
                                 WorkingDirectory='Bin'/>
                             <RemoveFolder Id='ApplicationProgramsFolder' On='uninstall'/>
                             <RegistryValue
                                 Root='HKCU'
-                                Key='Software\Wallora'
+                                Key='Software\Vistara Muralis'
                                 Name='installed'
                                 Type='integer'
                                 Value='1'
@@ -175,7 +175,7 @@
 
         
         <!-- Ícone do produto (Add/Remove Programs) e dos atalhos. -->
-        <Icon Id='ProductICO' SourceFile='wix\wallora.ico'/>
+        <Icon Id='ProductICO' SourceFile='wix\vistara-muralis.ico'/>
         <Property Id='ARPPRODUCTICON' Value='ProductICO' />
 
         

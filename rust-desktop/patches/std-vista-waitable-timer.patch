@@ -19,7 +19,7 @@ diff -ru a/library/std/src/sys/pal/windows/time.rs b/library/std/src/sys/pal/win
 -    /// Creates a high-resolution timer. Will fail before Windows 10, version 1803.
 +    /// Creates a timer for high-precision sleep.
 +    ///
-+    /// Patch Wallora (Vista): o original usava CreateWaitableTimerExW, que só
++    /// Patch Vistara Muralis (Vista): o original usava CreateWaitableTimerExW, que só
 +    /// existe no Windows 7+. CreateWaitableTimerW existe desde o Vista; perde
 +    /// só a precisão extra do flag CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 +    /// (Win10 1803+). O chamador (`thread::sleep`) já cai para `Sleep()` se

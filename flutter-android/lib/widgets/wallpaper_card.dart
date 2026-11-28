@@ -62,13 +62,13 @@ class _WallpaperCardState extends State<WallpaperCard> {
                   imageUrl: item.thumbUrl,
                   fit: BoxFit.cover,
                   placeholder: (_, __) => Container(
-                    color: WalloraTheme.surface,
+                    color: VistaraMuralisTheme.surface,
                     child: const Center(
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                   ),
                   errorWidget: (_, __, ___) => Container(
-                    color: WalloraTheme.card,
+                    color: VistaraMuralisTheme.card,
                     child: const Center(
                       child: Icon(
                         Icons.broken_image,

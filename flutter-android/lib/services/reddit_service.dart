@@ -7,7 +7,7 @@ import '../models/wallpaper.dart';
 /// Filtro só-imagens: i.redd.it, preview.redditmedia, ou extensão
 /// jpg/jpeg/png/webp (gif é aceito como imagem; vídeos são descartados).
 class RedditService {
-  static const String userAgent = 'Wallora/1.0 (Android; wallpaper app)';
+  static const String userAgent = 'VistaraMuralis/1.0 (Android; wallpaper app)';
   final http.Client _client;
 
   RedditService({http.Client? client}) : _client = client ?? http.Client();

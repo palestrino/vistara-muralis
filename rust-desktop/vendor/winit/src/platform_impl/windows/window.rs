@@ -1027,7 +1027,7 @@ impl Window {
 
     #[inline]
     pub fn set_content_protected(&self, protected: bool) {
-        // Patch Wallora (Vista): SetWindowDisplayAffinity só existe no Windows 7+.
+        // Patch Vistara Muralis (Vista): SetWindowDisplayAffinity só existe no Windows 7+.
         // Sem ela, a proteção de conteúdo vira no-op.
         if let Some(set_window_display_affinity) = *util::SET_WINDOW_DISPLAY_AFFINITY {
             unsafe {
@@ -1134,7 +1134,7 @@ impl InitData<'_> {
         {
             let digitizer = unsafe { GetSystemMetrics(SM_DIGITIZER) as u32 };
             if digitizer & NID_READY != 0 {
-                // Patch Wallora (Vista): RegisterTouchWindow só existe no Windows 7+.
+                // Patch Vistara Muralis (Vista): RegisterTouchWindow só existe no Windows 7+.
                 if let Some(register_touch_window) = *util::REGISTER_TOUCH_WINDOW {
                     unsafe { register_touch_window(window, TWF_WANTPALM) };
                 }

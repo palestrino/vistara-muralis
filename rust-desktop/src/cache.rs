@@ -1,4 +1,4 @@
-//! Cache em disco das miniaturas (~/.cache/wallora/thumbs).
+//! Cache em disco das miniaturas (~/.cache/vistara-muralis/thumbs).
 //!
 //! A chave é um hash simples (FNV-1a) da URL, com a extensão original
 //! preservada quando dá para identificar.

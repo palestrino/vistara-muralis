@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Wallora — gera o AppImage com linuxdeploy + appimagetool.
-# Saída: Wallora-x86_64.AppImage (na pasta rust-desktop/)
-# Rodar: ./Wallora-x86_64.AppImage
+# Vistara Muralis — gera o AppImage com linuxdeploy + appimagetool.
+# Saída: VistaraMuralis-x86_64.AppImage (na pasta rust-desktop/)
+# Rodar: ./VistaraMuralis-x86_64.AppImage
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -29,11 +29,11 @@ ln -sf appimagetool-x86_64.AppImage appimagetool
 export PATH="$PWD:$PATH"
 
 ./linuxdeploy-x86_64.AppImage --appdir AppDir \
-  --executable target/release/wallora \
-  --desktop-file assets/wallora.desktop \
-  --icon-file assets/wallora-icon.png \
+  --executable target/release/vistara-muralis \
+  --desktop-file assets/vistara-muralis.desktop \
+  --icon-file assets/vistara-muralis-icon.png \
   --output appimage
 echo
-echo "Pronto: Wallora-x86_64.AppImage"
-echo "Rodar: ./Wallora-x86_64.AppImage"
-echo "(sem FUSE, dá para extrair e rodar: ./Wallora-x86_64.AppImage --appimage-extract && ./squashfs-root/AppRun)"
+echo "Pronto: VistaraMuralis-x86_64.AppImage"
+echo "Rodar: ./VistaraMuralis-x86_64.AppImage"
+echo "(sem FUSE, dá para extrair e rodar: ./VistaraMuralis-x86_64.AppImage --appimage-extract && ./squashfs-root/AppRun)"

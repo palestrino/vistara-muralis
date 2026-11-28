@@ -67,7 +67,7 @@ class WallpaperService {
       quality: quality,
     );
     final resp = await _client
-        .get(Uri.parse(url), headers: {'User-Agent': 'Wallora/1.0'})
+        .get(Uri.parse(url), headers: {'User-Agent': 'VistaraMuralis/1.0'})
         .timeout(const Duration(seconds: 60));
     if (resp.statusCode != 200) {
       throw Exception('Falha ao baixar a imagem (HTTP ${resp.statusCode}).');
@@ -75,13 +75,13 @@ class WallpaperService {
     final dir = await getTemporaryDirectory();
     final ext = _extensionFromUrl(url);
     final file = File(
-      '${dir.path}/wallora_${wallpaper.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}.$ext',
+      '${dir.path}/vistara-muralis_${wallpaper.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}.$ext',
     );
     await file.writeAsBytes(resp.bodyBytes);
     return file;
   }
 
-  /// Salva o wallpaper na galeria/Downloads (pasta Wallora).
+  /// Salva o wallpaper na galeria/Downloads (pasta Vistara Muralis).
   /// Retorna o caminho do arquivo salvo.
   Future<String> saveToGallery(
     Wallpaper wallpaper, {
@@ -97,13 +97,13 @@ class WallpaperService {
       quality: quality,
     );
     final downloads = await _downloadsDirectory();
-    final walloraDir = Directory('${downloads.path}/Wallora');
-    if (!await walloraDir.exists()) {
-      await walloraDir.create(recursive: true);
+    final vistara-muralisDir = Directory('${downloads.path}/Vistara Muralis');
+    if (!await vistara-muralisDir.exists()) {
+      await vistara-muralisDir.create(recursive: true);
     }
     final ext = _extensionFromUrl(file.path);
     final target = File(
-      '${walloraDir.path}/wallora_${wallpaper.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}.$ext',
+      '${vistara-muralisDir.path}/vistara-muralis_${wallpaper.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}.$ext',
     );
     await file.copy(target.path);
     return target.path;

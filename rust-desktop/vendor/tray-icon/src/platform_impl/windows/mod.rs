@@ -576,7 +576,7 @@ unsafe fn remove_tray_icon(hwnd: HWND, id: u32) {
 
 #[inline]
 fn get_tray_rect(id: u32, hwnd: HWND) -> Option<RECT> {
-    // Patch Wallora (Vista): Shell_NotifyIconGetRect só existe no Windows 7+.
+    // Patch Vistara Muralis (Vista): Shell_NotifyIconGetRect só existe no Windows 7+.
     // Resolve em tempo de execução via GetProcAddress; no Vista retorna None
     // e quem chama usa a posição do cursor como fallback.
     use windows_sys::core::HRESULT;

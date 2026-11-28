@@ -1,11 +1,11 @@
 //! Ícone da bandeja do sistema (tray) + autostart (iniciar com o sistema).
 //!
-//! - O ícone é desenhado em código (quadrado violeta #7C5CFF com um "W"
+//! - O ícone é desenhado em código (quadrado violeta #7C5CFF com um "V"
 //!   branco), sem depender de nenhum arquivo externo que pode faltar.
-//! - Menu da bandeja: "Abrir o Wallora", "Aplicar o de hoje (Bing/NASA)"
+//! - Menu da bandeja: "Abrir o Vistara Muralis", "Aplicar o de hoje (Bing/NASA)"
 //!   e "Sair". Um clique no ícone abre/restaura a janela.
 //! - Autostart: Windows usa a chave Run do registro (`reg.exe`, sem nova
-//!   dependência); Linux cria `~/.config/autostart/wallora.desktop`.
+//!   dependência); Linux cria `~/.config/autostart/vistara-muralis.desktop`.
 //!   Nos dois casos o app abre já minimizado (`--minimized`).
 
 use std::path::PathBuf;
@@ -58,7 +58,7 @@ fn thick_line(buf: &mut [u8], x0: i32, y0: i32, x1: i32, y1: i32, width: i32) {
 }
 
 /// Gera o ícone 64x64 RGBA: quadrado violeta de cantos arredondados
-/// com um "W" branco em traços grossos.
+/// com um "V" branco em traços grossos.
 pub fn build_icon_rgba() -> Vec<u8> {
     let size = ICON_SIZE as usize;
     let mut buf = vec![0u8; size * size * 4];
@@ -77,11 +77,9 @@ pub fn build_icon_rgba() -> Vec<u8> {
             buf[i..i + 4].copy_from_slice(&VIOLET);
         }
     }
-    // "W": 4 traços — desce, sobe até o meio, desce, sobe.
-    thick_line(&mut buf, 13, 17, 23, 47, 7);
-    thick_line(&mut buf, 23, 47, 32, 28, 7);
-    thick_line(&mut buf, 32, 28, 41, 47, 7);
-    thick_line(&mut buf, 41, 47, 51, 17, 7);
+    // "V": 2 traços — desce até o meio embaixo, sobe.
+    thick_line(&mut buf, 13, 17, 32, 47, 7);
+    thick_line(&mut buf, 32, 47, 51, 17, 7);
     // Garante que o fundo fora do quadrado fique transparente.
     let _ = TRANSPARENT;
     buf
@@ -115,7 +113,7 @@ pub fn create() -> Option<Tray> {
 
     let icon = build_icon()?;
     let menu = Menu::new();
-    let open = MenuItem::with_id(MENU_OPEN, "Abrir o Wallora", true, None);
+    let open = MenuItem::with_id(MENU_OPEN, "Abrir o Vistara Muralis", true, None);
     let daily = MenuItem::with_id(
         MENU_DAILY,
         "Aplicar o de hoje (Bing/NASA)",
@@ -131,7 +129,7 @@ pub fn create() -> Option<Tray> {
     }
     let tray_icon = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
-        .with_tooltip("Wallora")
+        .with_tooltip("Vistara Muralis")
         .with_icon(icon)
         .build()
         .ok()?;
@@ -168,11 +166,11 @@ fn set_autostart_windows(enabled: bool, exe: &str) -> Result<String, String> {
         // Valor entre aspas (o caminho pode ter espaços) + --minimized.
         let value = format!("\"{exe}\" --minimized");
         let out = Command::new("reg.exe")
-            .args(["add", KEY, "/v", "Wallora", "/t", "REG_SZ", "/d", &value, "/f"])
+            .args(["add", KEY, "/v", "Vistara Muralis", "/t", "REG_SZ", "/d", &value, "/f"])
             .output()
             .map_err(|e| format!("não consegui rodar reg.exe: {e}"))?;
         if out.status.success() {
-            Ok("Iniciar com o sistema: ativado (entrada Wallora na chave Run).".into())
+            Ok("Iniciar com o sistema: ativado (entrada Vistara Muralis na chave Run).".into())
         } else {
             Err(format!(
                 "reg.exe falhou: {}",
@@ -181,11 +179,11 @@ fn set_autostart_windows(enabled: bool, exe: &str) -> Result<String, String> {
         }
     } else {
         let out = Command::new("reg.exe")
-            .args(["delete", KEY, "/v", "Wallora", "/f"])
+            .args(["delete", KEY, "/v", "Vistara Muralis", "/f"])
             .output()
             .map_err(|e| format!("não consegui rodar reg.exe: {e}"))?;
         if out.status.success() {
-            Ok("Iniciar com o sistema: desativado (entrada Wallora removida).".into())
+            Ok("Iniciar com o sistema: desativado (entrada Vistara Muralis removida).".into())
         } else {
             // Se a entrada nem existia, o delete falha — isso também é "desligado".
             Ok("Iniciar com o sistema: desativado.".into())
@@ -200,7 +198,7 @@ fn set_autostart_windows(_enabled: bool, _exe: &str) -> Result<String, String> {
 
 fn autostart_desktop_path() -> PathBuf {
     let base = dirs::config_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("autostart").join("wallora.desktop")
+    base.join("autostart").join("vistara-muralis.desktop")
 }
 
 #[cfg(target_os = "linux")]
@@ -215,7 +213,7 @@ fn set_autostart_linux(enabled: bool, exe: &str) -> Result<String, String> {
             .map_err(|e| format!("não consegui criar ~/.config/autostart: {e}"))?;
     }
     let content = format!(
-        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Wallora\nComment=Wallpapers em alta qualidade\nExec=\"{exe}\" --minimized\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+        "[Desktop Entry]\nType=Application\nVersion=1.0\nName=Vistara Muralis\nComment=Wallpapers em alta qualidade\nExec=\"{exe}\" --minimized\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
     );
     std::fs::write(&path, content)
         .map_err(|e| format!("não consegui escrever {}: {e}", path.display()))?;
@@ -238,7 +236,7 @@ pub fn autostart_enabled() -> bool {
                 "query",
                 r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run",
                 "/v",
-                "Wallora",
+                "Vistara Muralis",
             ])
             .output()
             .map(|o| o.status.success())
@@ -251,11 +249,11 @@ pub fn autostart_enabled() -> bool {
 // ------------------------------------------------------- menu de apps (Linux) ---
 
 /// Caminho do lançador no menu de aplicativos do usuário
-/// (`~/.local/share/applications/wallora.desktop`).
+/// (`~/.local/share/applications/vistara-muralis.desktop`).
 #[cfg(target_os = "linux")]
 fn launcher_desktop_path() -> PathBuf {
     let base = dirs::data_dir().unwrap_or_else(|| PathBuf::from("."));
-    base.join("applications").join("wallora.desktop")
+    base.join("applications").join("vistara-muralis.desktop")
 }
 
 /// Caminho do ícone do lançador (`~/.local/share/icons/...`).
@@ -266,7 +264,7 @@ fn launcher_icon_path() -> PathBuf {
         .join("hicolor")
         .join("64x64")
         .join("apps")
-        .join("wallora.png")
+        .join("vistara-muralis.png")
 }
 
 /// true quando o lançador já está instalado no menu de aplicativos.
@@ -298,7 +296,7 @@ pub fn install_launcher() -> Result<String, String> {
     img.save(&icon_path)
         .map_err(|e| format!("não consegui salvar {}: {e}", icon_path.display()))?;
     let content = format!(
-        "[Desktop Entry]\nVersion=1.0\nType=Application\nName=Wallora\nGenericName=Wallpaper App\nComment=Wallpapers em alta qualidade\nExec=\"{exe}\"\nIcon=wallora\nTerminal=false\nCategories=Graphics;Utility;\nStartupWMClass=wallora\n"
+        "[Desktop Entry]\nVersion=1.0\nType=Application\nName=Vistara Muralis\nGenericName=Wallpaper App\nComment=Wallpapers em alta qualidade\nExec=\"{exe}\"\nIcon=vistara-muralis\nTerminal=false\nCategories=Graphics;Utility;\nStartupWMClass=vistara-muralis\n"
     );
     std::fs::write(&desktop_path, content)
         .map_err(|e| format!("não consegui escrever {}: {e}", desktop_path.display()))?;

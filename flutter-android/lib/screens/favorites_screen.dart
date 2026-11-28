@@ -57,13 +57,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           width: 88,
                           height: 88,
                           decoration: BoxDecoration(
-                            color: WalloraTheme.accent.withOpacity(0.15),
+                            color: VistaraMuralisTheme.accent.withOpacity(0.15),
                             shape: BoxShape.circle,
                           ),
                           child: const Icon(
                             Icons.favorite,
                             size: 44,
-                            color: WalloraTheme.accentSoft,
+                            color: VistaraMuralisTheme.accentSoft,
                           ),
                         ),
                         const SizedBox(height: 20),
@@ -79,7 +79,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           'Toque no ♥ de um wallpaper para guardá-lo aqui.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: WalloraTheme.textSecondary,
+                            color: VistaraMuralisTheme.textSecondary,
                           ),
                         ),
                         if (widget.onExplore != null) ...[
@@ -104,7 +104,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: WalloraTheme.textSecondary,
+                          color: VistaraMuralisTheme.textSecondary,
                         ),
                       ),
                     ),

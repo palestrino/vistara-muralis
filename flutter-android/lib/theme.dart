@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Tema dark OLED do Wallora — Material 3 completo.
+/// Tema dark OLED do Vistara Muralis — Material 3 completo.
 /// Fundo #000000 puro (pixels desligados em telas AMOLED/OLED),
 /// superfícies #0F0F0F/#121212, cards #161616, borda #262626,
 /// texto branco, secundário #A1A1AA, acento #7C5CFF, sucesso #22C55E.
 /// Cantos arredondados 16–20 em botões, cards, chips e campos.
-class WalloraTheme {
+class VistaraMuralisTheme {
   static const Color accent = Color(0xFF7C5CFF);
   static const Color accentSoft = Color(0xFF9D7BFF);
   static const Color accentDeep = Color(0xFF5A2EE6);

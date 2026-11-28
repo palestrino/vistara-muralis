@@ -938,7 +938,7 @@ fn to_final_path_wide(p: &Path) -> Option<Vec<u16>> {
 			wide.extend_from_slice(buf);
 			wide.push(0);
 
-			// Patch Wallora (Vista): PathCchStripPrefix só existe no Windows 8+,
+			// Patch Vistara Muralis (Vista): PathCchStripPrefix só existe no Windows 8+,
 			// então o prefixo `\\?\` é removido manualmente. `\\?\C:\...` vira
 			// `C:\...` e `\\?\UNC\servidor\recurso` vira `\\servidor\recurso`.
 			// Prefixo `\\?\` em UTF-16: [\, \, ?, \].

@@ -33,7 +33,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _nasa = NasaService();
 
   WallpaperSource _source = WallpaperSource.wallhaven;
-  StyleCategory _style = WalloraStyles.all.first;
+  StyleCategory _style = VistaraMuralisStyles.all.first;
   List<Wallpaper> _items = [];
   bool _loading = false;
   String? _error;
@@ -69,7 +69,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (reset) _items = [];
     });
     try {
-      final query = WalloraStyles.queryFor(
+      final query = VistaraMuralisStyles.queryFor(
         searchText: _searchController.text,
         style: _style,
         source: _source.id,
@@ -132,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _clearFilters() {
     _searchController.clear();
-    setState(() => _style = WalloraStyles.all.first);
+    setState(() => _style = VistaraMuralisStyles.all.first);
     _load();
   }
 
@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
               height: 36,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [WalloraTheme.accent, WalloraTheme.accentDeep],
+                  colors: [VistaraMuralisTheme.accent, VistaraMuralisTheme.accentDeep],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
@@ -178,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   size: 20, color: Colors.white),
             ),
             const SizedBox(width: 12),
-            const Text('Wallora'),
+            const Text('Vistara Muralis'),
           ],
         ),
         actions: [
@@ -242,21 +242,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: WalloraTheme.surface,
+                  color: VistaraMuralisTheme.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: WalloraTheme.cardBorder),
+                  border: Border.all(color: VistaraMuralisTheme.cardBorder),
                 ),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Icon(Icons.info_outline,
-                        size: 20, color: WalloraTheme.accentSoft),
+                        size: 20, color: VistaraMuralisTheme.accentSoft),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         _dailySourceInfo,
                         style: const TextStyle(
-                          color: WalloraTheme.textSecondary,
+                          color: VistaraMuralisTheme.textSecondary,
                         ),
                       ),
                     ),
@@ -272,7 +272,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: WalloraTheme.textSecondary,
+                  color: VistaraMuralisTheme.textSecondary,
                 ),
               ),
             ),
@@ -282,10 +282,10 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: WalloraStyles.all.length,
+                itemCount: VistaraMuralisStyles.all.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 8),
                 itemBuilder: (context, i) {
-                  final style = WalloraStyles.all[i];
+                  final style = VistaraMuralisStyles.all[i];
                   final selected = style.id == _style.id;
                   return ChoiceChip(
                     label: Text(style.label),
@@ -316,7 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
             SizedBox(height: 16),
             Text(
               'Buscando wallpapers…',
-              style: TextStyle(color: WalloraTheme.textSecondary),
+              style: TextStyle(color: VistaraMuralisTheme.textSecondary),
             ),
           ],
         ),
@@ -408,10 +408,10 @@ class _StateMessage extends StatelessWidget {
               width: 72,
               height: 72,
               decoration: const BoxDecoration(
-                color: WalloraTheme.surface,
+                color: VistaraMuralisTheme.surface,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, size: 36, color: WalloraTheme.textSecondary),
+              child: Icon(icon, size: 36, color: VistaraMuralisTheme.textSecondary),
             ),
             const SizedBox(height: 16),
             Text(
@@ -426,7 +426,7 @@ class _StateMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: WalloraTheme.textSecondary),
+              style: const TextStyle(color: VistaraMuralisTheme.textSecondary),
             ),
             const SizedBox(height: 20),
             FilledButton.icon(

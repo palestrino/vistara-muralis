@@ -4,7 +4,7 @@ import '../models/wallpaper.dart';
 
 /// Favoritos persistidos em SharedPreferences como JSON.
 class FavoritesService {
-  static const String _key = 'wallora_favorites_v1';
+  static const String _key = 'vistara-muralis_favorites_v1';
 
   Future<List<Wallpaper>> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -52,7 +52,7 @@ class FavoritesService {
 
 /// Subreddits salvos (tela Reddit) — SharedPreferences.
 class SubredditStore {
-  static const String _key = 'wallora_subreddits_v1';
+  static const String _key = 'vistara-muralis_subreddits_v1';
   static const List<String> defaults = [
     'wallpapers',
     'wallpaper',
@@ -79,9 +79,9 @@ class SubredditStore {
 
 /// Chaves e preferências (Configurações) — SharedPreferences.
 class SettingsStore {
-  static const String unsplashKey = 'wallora_unsplash_key';
-  static const String pexelsKey = 'wallora_pexels_key';
-  static const String qualityKey = 'wallora_quality';
+  static const String unsplashKey = 'vistara-muralis_unsplash_key';
+  static const String pexelsKey = 'vistara-muralis_pexels_key';
+  static const String qualityKey = 'vistara-muralis_quality';
 
   static Future<String?> getUnsplashKey() async {
     final prefs = await SharedPreferences.getInstance();

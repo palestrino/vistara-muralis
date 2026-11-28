@@ -1,4 +1,4 @@
-# Wallora — build de release no Windows (PowerShell).
+# Vistara Muralis — build de release no Windows (PowerShell).
 # Pré-requisito: Rust toolchain MSVC instalada (https://rustup.rs)
 # + Visual Studio Build Tools com a carga "Desktop development with C++".
 # O build é forçado para o target MSVC: o target GNU (x86_64-pc-windows-gnu)
@@ -24,4 +24,4 @@ if ($hostTriple -notlike "*msvc*") {
 
 cargo build --release --target x86_64-pc-windows-msvc
 Write-Host ""
-Write-Host "Pronto: .\target\x86_64-pc-windows-msvc\release\wallora.exe"
+Write-Host "Pronto: .\target\x86_64-pc-windows-msvc\release\vistara-muralis.exe"

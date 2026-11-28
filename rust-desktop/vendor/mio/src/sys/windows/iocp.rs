@@ -103,7 +103,7 @@ impl CompletionPort {
             mem::size_of::<CompletionStatus>(),
             mem::size_of::<OVERLAPPED_ENTRY>()
         );
-        // Patch Wallora (Vista): GetQueuedCompletionStatusEx só existe no Windows 7+.
+        // Patch Vistara Muralis (Vista): GetQueuedCompletionStatusEx só existe no Windows 7+.
         // Usa GetQueuedCompletionStatus (existe desde o XP), um por vez: a primeira
         // chamada espera `timeout`; as seguintes usam timeout 0 (só drenam o pronto).
         // Um timeout na primeira chamada devolve Err(WAIT_TIMEOUT), como antes.

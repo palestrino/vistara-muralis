@@ -32,8 +32,8 @@ void main() async {
   try {
     await Workmanager().initialize(callbackDispatcher, isInDebugMode: false);
     await Workmanager().registerPeriodicTask(
-      'wallora-daily',
-      'wallora-daily-wallpaper',
+      'vistara-muralis-daily',
+      'vistara-muralis-daily-wallpaper',
       frequency: const Duration(hours: 24),
       constraints: Constraints(networkType: NetworkType.connected),
       existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
@@ -42,26 +42,26 @@ void main() async {
     // WorkManager indisponível (ex.: em testes): a verificação na
     // abertura do app continua funcionando.
   }
-  runApp(const WalloraApp());
+  runApp(const VistaraMuralisApp());
 }
 
-class WalloraApp extends StatelessWidget {
-  const WalloraApp({super.key});
+class VistaraMuralisApp extends StatelessWidget {
+  const VistaraMuralisApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Wallora',
+      title: 'Vistara Muralis',
       debugShowCheckedModeBanner: false,
-      theme: WalloraTheme.dark,
-      darkTheme: WalloraTheme.dark,
+      theme: VistaraMuralisTheme.dark,
+      darkTheme: VistaraMuralisTheme.dark,
       themeMode: ThemeMode.dark,
       home: const SplashScreen(),
     );
   }
 }
 
-/// Splash com o logo em gradiente violeta e o nome Wallora.
+/// Splash com o logo em gradiente violeta e o nome Vistara Muralis.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -94,14 +94,14 @@ class _SplashScreenState extends State<SplashScreen> {
               height: 96,
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [WalloraTheme.accent, WalloraTheme.accentDeep],
+                  colors: [VistaraMuralisTheme.accent, VistaraMuralisTheme.accentDeep],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(28),
                 boxShadow: [
                   BoxShadow(
-                    color: WalloraTheme.accent.withOpacity(0.4),
+                    color: VistaraMuralisTheme.accent.withOpacity(0.4),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
@@ -115,7 +115,7 @@ class _SplashScreenState extends State<SplashScreen> {
             ),
             const SizedBox(height: 24),
             const Text(
-              'Wallora',
+              'Vistara Muralis',
               style: TextStyle(
                 fontSize: 36,
                 fontWeight: FontWeight.bold,

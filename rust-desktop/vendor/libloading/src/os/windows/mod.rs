@@ -419,7 +419,7 @@ impl<T> fmt::Debug for Symbol<T> {
 // usa SetErrorMode, que existe desde o Windows XP. Sem isso, a importação
 // estática cai na tabela de imports do exe e o loader falha com "Ponto de
 // entrada não encontrado" antes do programa começar.
-// Patch local do Wallora sobre o libloading 0.8.9.
+// Patch local do Vistara Muralis sobre o libloading 0.8.9.
 type SetThreadErrorModeFn = unsafe extern "system" fn(DWORD, *mut DWORD) -> BOOL;
 
 fn set_thread_error_mode_fn() -> Option<SetThreadErrorModeFn> {
