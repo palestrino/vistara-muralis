@@ -22,26 +22,20 @@ void main() {
     expect(restored.fullUrl, w.fullUrl);
   });
 
-  test('Estilos cobrem os 15 estilos pedidos', () {
-    expect(VistaraMuralisStyles.all.length, 15);
+  test('Estilos cobrem os 9 estilos do mockup', () {
+    expect(VistaraMuralisStyles.all.length, 9);
     expect(
       VistaraMuralisStyles.all.map((s) => s.label).toList(),
       containsAll([
-        'Todos',
+        'Para você',
         'Natureza',
-        'Cidade',
-        'Abstrato',
-        'Espaço',
         'Minimalista',
+        'Espaço',
         'Anime',
-        'Animais',
-        'Carros',
-        'Praia e Mar',
-        'Montanhas',
-        'AMOLED',
-        'Flores',
-        'Arquitetura',
-        'Tecnologia',
+        'Abstrato',
+        '4K',
+        'Escuro',
+        'Neon',
       ]),
     );
   });

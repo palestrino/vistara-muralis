@@ -39,15 +39,6 @@ class WallpaperService {
         // o original é a melhor escolha. Se não cobre (ou não
         // informa), o original continua sendo a maior variante
         // disponível — nunca fazemos upscale de uma miniatura.
-        if (wallpaper.source == 'unsplash' &&
-            wallpaper.fullUrl.contains('images.unsplash.com')) {
-          // Unsplash `raw` aceita w/h: pede exatamente a tela,
-          // sem ultrapassar o original.
-          final w = devicePixelWidth.round();
-          final h = devicePixelHeight.round();
-          final sep = wallpaper.fullUrl.contains('?') ? '&' : '?';
-          return '${wallpaper.fullUrl}${sep}w=$w&h=$h&fit=crop&q=90';
-        }
         return wallpaper.fullUrl;
     }
   }

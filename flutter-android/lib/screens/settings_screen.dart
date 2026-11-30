@@ -5,8 +5,9 @@ import '../services/favorites_service.dart';
 import '../styles.dart';
 import '../theme.dart';
 
-/// Configurações: qualidade (segmentado), API keys opcionais
-/// (Unsplash/Pexels, com mostrar/ocultar), downloads e sobre.
+/// Perfil/Configurações: qualidade (segmentado), chave da NASA
+/// APOD (com mostrar/ocultar), troca diária, downloads e sobre.
+/// Fontes do app: só Wallhaven, Bing e NASA APOD.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -15,12 +16,8 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  final _unsplashController = TextEditingController();
-  final _pexelsController = TextEditingController();
   final _nasaController = TextEditingController();
   DownloadQuality _quality = DownloadQuality.auto;
-  bool _unsplashObscure = true;
-  bool _pexelsObscure = true;
   bool _nasaObscure = true;
   bool _loading = true;
 
@@ -40,8 +37,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _load() async {
-    _unsplashController.text = await SettingsStore.getUnsplashKey() ?? '';
-    _pexelsController.text = await SettingsStore.getPexelsKey() ?? '';
     final quality = await SettingsStore.getQuality();
     _nasaController.text = await DailyStore.getNasaApiKey();
     final dailyEnabled = await DailyStore.getEnabled();
@@ -105,8 +100,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   void dispose() {
-    _unsplashController.dispose();
-    _pexelsController.dispose();
     _nasaController.dispose();
     super.dispose();
   }
@@ -147,7 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Configurações'),
+        title: const Text('Perfil'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -284,8 +277,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 8),
           const Text(
             'Sem chave própria, o app usa a DEMO_KEY (gratuita, limitada '
-            'a 30 requisições por hora). Crie a sua em api.nasa.gov — '
-            'é grátis e sem cartão.',
+            'a 30 requisições por hora). Crie a sua em api.nasa.gov '
+            '(botão "Generate API Key") — é grátis e sem cartão.',
             style: TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
           const SizedBox(height: 12),
@@ -320,44 +313,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Vistara Muralis → Bateria → Sem restrições) para a troca ser pontual.',
             style: TextStyle(color: VistaraMuralisTheme.textSecondary),
           ),
-          const _SectionTitle('Fontes opcionais'),
+          const _SectionTitle('Fontes'),
           const Text(
-            'Wallhaven, Reddit e Openverse funcionam sem chave. '
-            'Unsplash e Pexels só aparecem com chave válida — '
-            'nenhuma chave é embutida no app.',
+            'Wallhaven, Bing e NASA APOD funcionam sem chave. '
+            'A NASA aceita uma chave própria opcional (acima).',
             style: TextStyle(color: VistaraMuralisTheme.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          _apiKeyCard(
-            icon: Icons.image,
-            title: 'Unsplash',
-            subtitle: 'Access Key',
-            controller: _unsplashController,
-            hint: 'Cole sua Access Key do Unsplash',
-            obscure: _unsplashObscure,
-            onToggleObscure: () =>
-                setState(() => _unsplashObscure = !_unsplashObscure),
-            onSave: () async {
-              await SettingsStore.setUnsplashKey(_unsplashController.text);
-              _snack('Chave do Unsplash salva.');
-            },
-            createUrl: 'https://unsplash.com/developers',
-          ),
-          const SizedBox(height: 12),
-          _apiKeyCard(
-            icon: Icons.photo_library,
-            title: 'Pexels',
-            subtitle: 'API key',
-            controller: _pexelsController,
-            hint: 'Cole sua API key do Pexels',
-            obscure: _pexelsObscure,
-            onToggleObscure: () =>
-                setState(() => _pexelsObscure = !_pexelsObscure),
-            onSave: () async {
-              await SettingsStore.setPexelsKey(_pexelsController.text);
-              _snack('Chave do Pexels salva.');
-            },
-            createUrl: 'https://www.pexels.com/api/',
           ),
           const _SectionTitle('Downloads'),
           Card(
@@ -378,20 +338,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: const Text('wallhaven.cc'),
                   trailing: const Icon(Icons.open_in_new, size: 20),
                   onTap: () => _openUrl('https://wallhaven.cc'),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.forum),
-                  title: const Text('reddit.com'),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => _openUrl('https://www.reddit.com'),
-                ),
-                const Divider(),
-                ListTile(
-                  leading: const Icon(Icons.public),
-                  title: const Text('openverse.org'),
-                  trailing: const Icon(Icons.open_in_new, size: 20),
-                  onTap: () => _openUrl('https://openverse.org'),
                 ),
                 const Divider(),
                 ListTile(
@@ -422,7 +368,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 4),
           const Center(
             child: Text(
-              'Wallpapers de Wallhaven, Reddit, Openverse,\nUnsplash, Pexels, Bing e NASA — tema dark OLED.',
+              'Wallpapers de Wallhaven, Bing e NASA — tema dark.',
               textAlign: TextAlign.center,
               style: TextStyle(color: VistaraMuralisTheme.textSecondary),
             ),

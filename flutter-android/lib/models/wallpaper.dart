@@ -6,7 +6,7 @@ class Wallpaper {
   final String id;
   final String title;
   final String author;
-  final String source; // wallhaven | reddit | openverse | unsplash | pexels | bing | nasa
+  final String source; // wallhaven | bing | nasa
   final String sourceLabel; // ex.: "Wallhaven", "r/wallpapers"
   final String thumbUrl;
   final String mediumUrl;
@@ -14,6 +14,8 @@ class Wallpaper {
   final int? width;
   final int? height;
   final String? pageUrl; // página da fonte / post original
+  /// Legado: só aparece em favoritos salvos antigos (fonte Reddit,
+  /// removida). Mantido para o parse tolerante não quebrar.
   final String? subreddit;
   final List<String> tags;
 
@@ -85,10 +87,6 @@ class Wallpaper {
 /// Fontes disponíveis no seletor da tela Explorar.
 enum WallpaperSource {
   wallhaven('wallhaven', 'Wallhaven'),
-  reddit('reddit', 'Reddit'),
-  openverse('openverse', 'Openverse'),
-  unsplash('unsplash', 'Unsplash (chave)'),
-  pexels('pexels', 'Pexels (chave)'),
   bing('bing', 'Bing do dia'),
   nasa('nasa', 'NASA APOD');
 

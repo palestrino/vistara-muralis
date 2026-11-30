@@ -2,7 +2,16 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/wallpaper.dart';
 
+/// Fontes removidas do app (só Bing, Wallhaven e NASA APOD ficam).
+/// Favoritos e histórico salvos com essas fontes são descartados
+/// na leitura — os demais itens são preservados.
+const Set<String> removedSources = {'reddit', 'openverse', 'unsplash', 'pexels'};
+
 /// Favoritos persistidos em SharedPreferences como JSON.
+///
+/// Leitura tolerante: um item corrompido ou de fonte removida é
+/// descartado sem esvaziar a lista inteira; quando algo é
+/// descartado, a lista limpa é regravada.
 class FavoritesService {
   static const String _key = 'vistara-muralis_favorites_v1';
 
@@ -12,9 +21,27 @@ class FavoritesService {
     if (raw == null || raw.isEmpty) return [];
     try {
       final list = jsonDecode(raw) as List<dynamic>;
-      return list
-          .map((e) => Wallpaper.fromJson(e as Map<String, dynamic>))
-          .toList();
+      final items = <Wallpaper>[];
+      var dropped = false;
+      for (final e in list) {
+        try {
+          final w = Wallpaper.fromJson(e as Map<String, dynamic>);
+          if (removedSources.contains(w.source)) {
+            dropped = true;
+            continue;
+          }
+          items.add(w);
+        } catch (_) {
+          dropped = true;
+        }
+      }
+      if (dropped) {
+        await prefs.setString(
+          _key,
+          jsonEncode(items.map((w) => w.toJson()).toList()),
+        );
+      }
+      return items;
     } catch (_) {
       return [];
     }
@@ -50,58 +77,69 @@ class FavoritesService {
   }
 }
 
-/// Subreddits salvos (tela Reddit) — SharedPreferences.
-class SubredditStore {
-  static const String _key = 'vistara-muralis_subreddits_v1';
-  static const List<String> defaults = [
-    'wallpapers',
-    'wallpaper',
-    'EarthPorn',
-    'Animewallpaper',
-    'MobileWallpaper',
-    'amoledbackgrounds',
-    'DesktopWallpaper',
-    'wallpapers4k',
-  ];
+/// Histórico de wallpapers aplicados pelo app (tela Biblioteca).
+/// No máximo 50 itens; leitura tolerante igual à dos favoritos.
+class HistoryStore {
+  static const String _key = 'vistara-muralis_history_v1';
+  static const int _maxItems = 50;
 
-  static Future<List<String>> load() async {
+  Future<List<({Wallpaper wallpaper, DateTime appliedAt})>> load() async {
     final prefs = await SharedPreferences.getInstance();
-    final list = prefs.getStringList(_key);
-    if (list == null || list.isEmpty) return List.of(defaults);
-    return list;
+    final raw = prefs.getString(_key);
+    if (raw == null || raw.isEmpty) return [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      final items = <({Wallpaper wallpaper, DateTime appliedAt})>[];
+      for (final e in list) {
+        try {
+          final m = e as Map<String, dynamic>;
+          final w =
+              Wallpaper.fromJson(m['wallpaper'] as Map<String, dynamic>);
+          if (removedSources.contains(w.source)) continue;
+          final at = DateTime.tryParse(m['appliedAt'] as String? ?? '') ??
+              DateTime.now();
+          items.add((wallpaper: w, appliedAt: at));
+        } catch (_) {
+          continue;
+        }
+      }
+      return items;
+    } catch (_) {
+      return [];
+    }
   }
 
-  static Future<void> save(List<String> subs) async {
+  Future<void> add(Wallpaper wallpaper) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_key, subs);
+    final items = await load();
+    items.removeWhere((e) => e.wallpaper.id == wallpaper.id);
+    items.insert(
+      0,
+      (wallpaper: wallpaper, appliedAt: DateTime.now()),
+    );
+    final trimmed = items.take(_maxItems).toList();
+    await prefs.setString(
+      _key,
+      jsonEncode(trimmed
+          .map((e) => {
+                'wallpaper': e.wallpaper.toJson(),
+                'appliedAt': e.appliedAt.toIso8601String(),
+              })
+          .toList()),
+    );
+  }
+
+  Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_key);
   }
 }
 
-/// Chaves e preferências (Configurações) — SharedPreferences.
+/// Qualidade de download (Configurações) — SharedPreferences.
+/// Chaves antigas de Unsplash/Pexels salvas no aparelho são
+/// ignoradas (nunca lidas) e não quebram nada.
 class SettingsStore {
-  static const String unsplashKey = 'vistara-muralis_unsplash_key';
-  static const String pexelsKey = 'vistara-muralis_pexels_key';
   static const String qualityKey = 'vistara-muralis_quality';
-
-  static Future<String?> getUnsplashKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(unsplashKey);
-  }
-
-  static Future<String?> getPexelsKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(pexelsKey);
-  }
-
-  static Future<void> setUnsplashKey(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(unsplashKey, value.trim());
-  }
-
-  static Future<void> setPexelsKey(String value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(pexelsKey, value.trim());
-  }
 
   static Future<String> getQuality() async {
     final prefs = await SharedPreferences.getInstance();

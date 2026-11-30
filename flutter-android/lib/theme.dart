@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 
-/// Tema dark OLED do Vistara Muralis — Material 3 completo.
-/// Fundo #000000 puro (pixels desligados em telas AMOLED/OLED),
-/// superfícies #0F0F0F/#121212, cards #161616, borda #262626,
-/// texto branco, secundário #A1A1AA, acento #7C5CFF, sucesso #22C55E.
+/// Tema dark do Vistara Muralis — Material 3 completo.
+/// Fundo #0B0B0F, superfícies/cards #16161C, borda #262626,
+/// texto #F5F5F7, secundário #A1A1AA, acento violeta #7C5CFF,
+/// acento secundário ciano #22D3EE, sucesso #22C55E.
 /// Cantos arredondados 16–20 em botões, cards, chips e campos.
 class VistaraMuralisTheme {
   static const Color accent = Color(0xFF7C5CFF);
   static const Color accentSoft = Color(0xFF9D7BFF);
   static const Color accentDeep = Color(0xFF5A2EE6);
-  static const Color background = Color(0xFF000000);
-  static const Color surface = Color(0xFF121212);
-  static const Color card = Color(0xFF161616);
+  static const Color cyan = Color(0xFF22D3EE);
+  static const Color background = Color(0xFF0B0B0F);
+  static const Color surface = Color(0xFF16161C);
+  static const Color card = Color(0xFF16161C);
   static const Color cardBorder = Color(0xFF262626);
-  static const Color textPrimary = Colors.white;
+  static const Color textPrimary = Color(0xFFF5F5F7);
   static const Color textSecondary = Color(0xFFA1A1AA);
   static const Color success = Color(0xFF22C55E);
   static const Color error = Color(0xFFEF4444);
@@ -30,8 +31,8 @@ class VistaraMuralisTheme {
         colorScheme: const ColorScheme.dark(
           primary: accent,
           onPrimary: Colors.white,
-          secondary: accent,
-          onSecondary: Colors.white,
+          secondary: cyan,
+          onSecondary: Colors.black,
           surface: surface,
           onSurface: textPrimary,
           background: background,
@@ -171,7 +172,7 @@ class VistaraMuralisTheme {
           style: TextButton.styleFrom(foregroundColor: accentSoft),
         ),
         snackBarTheme: const SnackBarThemeData(
-          backgroundColor: Color(0xFF1F1F1F),
+          backgroundColor: surface,
           contentTextStyle: TextStyle(color: Colors.white),
           actionTextColor: accentSoft,
           behavior: SnackBarBehavior.floating,

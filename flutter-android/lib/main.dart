@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:workmanager/workmanager.dart';
+import 'screens/explore_screen.dart';
 import 'screens/home_screen.dart';
-import 'screens/reddit_screen.dart';
-import 'screens/favorites_screen.dart';
+import 'screens/library_screen.dart';
 import 'screens/settings_screen.dart';
 import 'services/daily_service.dart';
 import 'theme.dart';
@@ -156,9 +156,9 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     _pages = [
-      const HomeScreen(),
-      const RedditScreen(),
-      FavoritesScreen(onExplore: () => setState(() => _index = 0)),
+      HomeScreen(onOpenProfile: () => setState(() => _index = 3)),
+      const ExploreScreen(),
+      LibraryScreen(onExplore: () => setState(() => _index = 0)),
       const SettingsScreen(),
     ];
     // Verificação da troca diária na abertura do app: caminho confiável
@@ -176,25 +176,24 @@ class _HomeShellState extends State<HomeShell> {
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          NavigationDestination(
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore),
             label: 'Explorar',
           ),
           NavigationDestination(
-            // Não há ícone de marca do Reddit no Material Icons.
-            icon: Icon(Icons.forum_outlined),
-            selectedIcon: Icon(Icons.forum),
-            label: 'Reddit',
+            icon: Icon(Icons.collections_bookmark_outlined),
+            selectedIcon: Icon(Icons.collections_bookmark),
+            label: 'Biblioteca',
           ),
           NavigationDestination(
-            icon: Icon(Icons.favorite_border),
-            selectedIcon: Icon(Icons.favorite),
-            label: 'Favoritos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Configurações',
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Perfil',
           ),
         ],
       ),

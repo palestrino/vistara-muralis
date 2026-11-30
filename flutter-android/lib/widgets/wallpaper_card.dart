@@ -4,11 +4,12 @@ import '../models/wallpaper.dart';
 import '../services/favorites_service.dart';
 import '../theme.dart';
 
-/// Card de wallpaper compartilhado por Explorar, Reddit e Favoritos,
-/// para as três grades serem idênticas: cantos arredondados (16),
-/// selo de resolução, selo da fonte e coração de favorito.
-/// O estado de favorito é lido e alternado aqui dentro, sem mudar
-/// a lógica de busca, Reddit ou favoritos das telas.
+/// Card de wallpaper compartilhado por Home, Explorar, Biblioteca e
+/// Favoritos, para as grades serem idênticas: cantos arredondados (16),
+/// selo da fonte no topo-esquerda, selo de resolução embaixo e
+/// coração de favorito no topo-direita. Toque abre o detalhe;
+/// toque longo favorita/desfavorita. O estado de favorito é lido
+/// e alternado aqui dentro.
 class WallpaperCard extends StatefulWidget {
   final Wallpaper item;
   final VoidCallback onTap;
@@ -50,6 +51,7 @@ class _WallpaperCardState extends State<WallpaperCard> {
     final item = widget.item;
     return GestureDetector(
       onTap: widget.onTap,
+      onLongPress: _toggleFavorite,
       child: Hero(
         tag: item.id,
         child: ClipRRect(
@@ -79,9 +81,15 @@ class _WallpaperCardState extends State<WallpaperCard> {
                   ),
                 ),
               ),
-              // Coração de favorito.
+              // Selo da fonte.
               Positioned(
                 left: 8,
+                top: 8,
+                child: _Badge(text: item.sourceLabel),
+              ),
+              // Coração de favorito.
+              Positioned(
+                right: 8,
                 top: 8,
                 child: GestureDetector(
                   onTap: _toggleFavorite,
@@ -99,12 +107,6 @@ class _WallpaperCardState extends State<WallpaperCard> {
                     ),
                   ),
                 ),
-              ),
-              // Selo da fonte.
-              Positioned(
-                right: 8,
-                top: 8,
-                child: _Badge(text: item.sourceLabel),
               ),
               // Selo de resolução.
               if (item.resolutionLabel != null)

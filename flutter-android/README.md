@@ -1,45 +1,31 @@
 # Vistara Muralis — Android (Flutter)
 
-App Android para baixar e aplicar wallpapers em alta qualidade, de várias fontes.
-UI em pt-BR, tema dark OLED (fundo `#000000` puro, cards `#0F0F0F`, texto branco,
-acento `#7C5CFF`).
+App Android para baixar e aplicar wallpapers em alta qualidade, de 3 fontes.
+UI em pt-BR, tema dark (fundo `#0B0B0F`, superfícies/cards `#16161C`,
+texto `#F5F5F7`, acento `#7C5CFF`, ciano `#22D3EE`).
 
 > Pasta `rust-desktop/` (Windows/Linux) é um projeto separado e **não** foi tocada.
 
 ## O que o app faz
 
-- **Fontes** (seletor na tela Explorar):
+- **Fontes** (seletor em chips na tela inicial e no Explorar):
   - **Wallhaven** — API pública, sem chave (`wallhaven.cc/api/v1/search`).
-  - **Reddit** — JSON público, sem chave (`reddit.com/r/<sub>/hot.json`,
-    User-Agent `VistaraMuralis/1.0`).
-  - **Openverse** — API pública, sem chave (`api.openverse.org/v1/images/`).
-  - **Unsplash** e **Pexels** — opcionais, com campo de API key em
-    Configurações. Sem chave, a fonte fica desabilitada com aviso.
-    **Nenhuma chave é inventada ou embutida no código.**
   - **Bing do dia** — API pública, sem chave
     (`bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=pt-BR`);
     usa a variante UHD (`urlbase` + `_UHD.jpg`) quando ela existe.
   - **NASA APOD** — `api.nasa.gov/planetary/apod`; sem chave própria
     usa a `DEMO_KEY` (gratuita, limitada) e há campo editável em
-    Configurações. Só entram fotos (`media_type == "image"`); vídeos
+    Perfil. Só entram fotos (`media_type == "image"`); vídeos
     são descartados.
-- **Busca por texto + estilos** (chips horizontais): Todos, Natureza, Cidade,
-  Abstrato, Espaço, Minimalista, Anime, Animais, Carros, Praia e Mar,
-  Montanhas, AMOLED, Flores, Arquitetura, Tecnologia. Cada estilo mapeia para
-  query/tags por fonte (`lib/styles.dart`); o texto digitado vence o estilo.
-- **Reddit** (aba própria): seletor de subreddit, ordenação hot/top/new,
-  filtro só-imagens (`i.redd.it`, preview, jpg/png/webp; vídeos descartados).
-  Lista editável de subreddits (adicionar/remover, salva em
-  SharedPreferences). Padrão: `wallpapers`, `wallpaper`, `EarthPorn`,
-  `Animewallpaper`, `MobileWallpaper`, `amoledbackgrounds`,
-  `DesktopWallpaper`, `wallpapers4k`. Toque no post abre o detalhe em alta
-  com o botão Aplicar.
+- **Busca por texto + estilos** (chips horizontais): Para você, Natureza,
+  Minimalista, Espaço, Anime, Abstrato, 4K, Escuro, Neon. Cada estilo mapeia
+  para a query do Wallhaven (`lib/styles.dart`); o texto digitado vence o
+  estilo. Bing e NASA são "foto do dia" e não aceitam busca por estilo.
 - **Qualidade máxima permitida pelo dispositivo**: a resolução em pixels é
   calculada com `MediaQuery.size × devicePixelRatio` e a maior variante que a
-  fonte oferece é baixada antes de aplicar (Wallhaven `path` original, maior
-  resolução do preview do Reddit, `url` original do Openverse; no Unsplash,
-  `raw` com `w`/`h` da tela). A resolução aparece no card e no detalhe.
-  Qualidade em Configurações: Automática (recomendado) / Original /
+  fonte oferece é baixada antes de aplicar (Wallhaven `path` original).
+  A resolução aparece no card e no detalhe.
+  Qualidade em Perfil: Automática (recomendado) / Original /
   Economizar dados.
 - **Aplicar**: Tela inicial, Tela de bloqueio ou Ambas
   (`wallpaper_manager_flutter`: `HOME_SCREEN` / `LOCK_SCREEN` / `BOTH_SCREENS`).
@@ -52,24 +38,22 @@ acento `#7C5CFF`).
   for vídeo, cai para o Bing. Há o botão "Aplicar o de hoje agora" e
   a linha de status com a última troca (data + fonte + título).
   Ver a seção "Troca automática diária" abaixo.
-- **UI** (redesenho 2026-11-17, só visual — fontes, busca, estilos,
-  Reddit, favoritos, download/aplicar e qualidade não mudaram): tema
-  Material 3 completo em `lib/theme.dart` (OLED `#000000`, cards `#161616`,
-  borda `#262626`, acento `#7C5CFF`, cantos 16–20); splash com logo em
-  gradiente violeta; NavigationBar inferior com 4 destinos rotulados e
-  indicador violeta; Explorar com logo + SearchBar grande, fonte em
-  dropdown, chips de estilo e cards compartilhados
-  (`lib/widgets/wallpaper_card.dart`: selo de resolução, selo da fonte,
-  coração de favorito, placeholder cinza + spinner) nas 3 grades;
-  estados vazio/erro com ícone, explicação e "Tentar novamente";
-  Detalhe com Hero em tela cheia, AppBar transparente, informações com
-  ícones e barra inferior fixa (Aplicar grande + Baixar + Favoritar),
-  escolha de destino num BottomSheet (Tela inicial / Bloqueio / Ambas)
-  e SnackBar "Wallpaper aplicado ✓"; Reddit com campo "Adicionar
-  subreddit", chips editáveis de subreddit (✕ remove) e chips hot/top/new;
-  Favoritos com estado vazio e botão "Explorar wallpapers";
-  Configurações com seções tituladas, qualidade em SegmentedButton,
-  API keys com mostrar/ocultar e versão no rodapé.
+- **UI** (redesenho 2026-11-30, conceito Vistara Muralis — só visual e
+  fontes, o resto não mudou): tema Material 3 em `lib/theme.dart`
+  (fundo `#0B0B0F`, superfícies/cards `#16161C`, borda `#262626`,
+  texto `#F5F5F7`, acento `#7C5CFF`, ciano `#22D3EE`, cantos 16–20);
+  NavigationBar inferior com Home, Explorar, Biblioteca e Perfil;
+  Home com título grande, busca, chips de fonte e de categoria, grade
+  de 2 colunas e botão flutuante "Surpreenda-me"; Explorar com busca
+  por texto (toque longo favorita); Biblioteca com abas Favoritos /
+  Baixados / Histórico / Coleções (coleções prontas: Noite chuvosa,
+  Paisagens do Brasil, Minimalismo geométrico, Fotos espaciais);
+  Detalhe em tela cheia com painel expansível (metadados + prévia em
+  formato de celular) e barra fixa Aplicar / Baixar / Favoritar /
+  Compartilhar; BottomSheet de aplicar com Tela inicial / Bloqueio /
+  Ambas + prévia; Perfil com qualidade, chave da NASA, troca diária
+  e sobre. Favoritos salvos de fontes removidas são descartados na
+  leitura, sem esvaziar a lista.
 
 ## Estrutura
 
@@ -77,27 +61,24 @@ acento `#7C5CFF`).
 flutter-android/
 ├── pubspec.yaml
 ├── lib/
-│   ├── main.dart                 # Splash + BottomNavigationBar (4 abas)
-│   ├── theme.dart                # Tema dark OLED
-│   ├── styles.dart               # 15 estilos + mapeamento por fonte + qualidade
+│   ├── main.dart                 # Splash + NavigationBar (Home/Explorar/Biblioteca/Perfil)
+│   ├── theme.dart                # Tema dark do conceito
+│   ├── styles.dart               # 9 estilos + query do Wallhaven + qualidade
 │   ├── models/wallpaper.dart     # Modelo normalizado + enum de fontes
 │   ├── services/
 │   │   ├── wallhaven_service.dart
-│   │   ├── reddit_service.dart   # hot/top/new/search, só-imagens
-│   │   ├── openverse_service.dart
-│   │   ├── unsplash_service.dart # exige chave
-│   │   ├── pexels_service.dart   # exige chave
 │   │   ├── bing_service.dart     # Bing do dia (sem chave, UHD quando há)
 │   │   ├── nasa_service.dart     # NASA APOD (DEMO_KEY ou chave própria)
 │   │   ├── daily_service.dart    # troca automática diária (WorkManager + abertura)
 │   │   ├── wallpaper_service.dart# qualidade + baixar + aplicar
-│   │   └── favorites_service.dart# favoritos, subreddits e settings (SharedPreferences)
+│   │   └── favorites_service.dart# favoritos, histórico e settings (SharedPreferences)
 │   └── screens/
-│       ├── home_screen.dart      # Explorar
-│       ├── detail_screen.dart    # Detalhe + Aplicar/Baixar/Favoritar
-│       ├── reddit_screen.dart    # Reddit + editar subreddits
+│       ├── home_screen.dart      # Home (título, busca, chips, grade, Surpreenda-me)
+│       ├── explore_screen.dart   # Explorar (busca por texto)
+│       ├── library_screen.dart   # Biblioteca (Favoritos/Baixados/Histórico/Coleções)
+│       ├── detail_screen.dart    # Detalhe + Aplicar/Baixar/Favoritar/Compartilhar
 │       ├── favorites_screen.dart
-│       └── settings_screen.dart  # API keys, qualidade, pasta
+│       └── settings_screen.dart  # Perfil (qualidade, chave NASA, troca diária)
 ├── test/wallpaper_model_test.dart
 └── android/
     ├── app/src/main/AndroidManifest.xml  # INTERNET, SET_WALLPAPER,
@@ -149,14 +130,14 @@ flutter run
 
 ## Como aplicar um wallpaper no Android
 
-1. Abra o app e escolha a fonte (Wallhaven, Reddit, Openverse…) ou vá à aba
-   **Reddit** e escolha um subreddit (ex.: `r/wallpapers`, `r/amoledbackgrounds`).
-2. Use a busca ou um chip de estilo (ex.: AMOLED, Natureza) e toque na imagem.
+1. Abra o app e escolha a fonte (Wallhaven, Bing do dia ou NASA APOD).
+2. Use a busca ou um chip de estilo (ex.: Escuro, Natureza) e toque na imagem.
 3. Na tela de detalhe, confira a resolução da imagem e a do aparelho.
 4. Toque em **Aplicar** e escolha **Tela inicial**, **Tela de bloqueio** ou
    **Ambas**. O app baixa a maior variante disponível e aplica.
    - **Baixar** salva uma cópia em `Downloads/Vistara Muralis/` sem aplicar.
-   - O coração salva o wallpaper em **Favoritos**.
+   - O coração salva o wallpaper em **Favoritos** (também vale o toque longo no card).
+   - **Compartilhar** copia o link da fonte para a área de transferência.
 
 ## Troca automática diária (Bing e NASA)
 
@@ -194,17 +175,14 @@ não as mais recentes — por isso `fetchRecent()` usa `start_date`/`end_date`
 (últimos 7 dias). O Bing usa `urlbase` + `_UHD.jpg` quando a variante UHD
 existe (verificado com HEAD); senão usa a URL padrão 1920x1080.
 
-## Chaves de API (opcional)
+## Chave da NASA APOD (opcional)
 
-- Unsplash: crie em <https://unsplash.com/developers> (Access Key) e cole em
-  Configurações → Unsplash.
-- Pexels: crie em <https://www.pexels.com/api/> e cole em
-  Configurações → Pexels.
-- NASA APOD: crie em <https://api.nasa.gov> (grátis, sem cartão) e cole
-  em Configurações → Troca automática diária → NASA APOD. Sem chave
-  própria o app usa a `DEMO_KEY` (30 requisições/hora, 50/dia por IP).
-- Sem chave, Unsplash e Pexels mostram o aviso de desabilitada; Wallhaven,
-  Reddit, Openverse e Bing continuam funcionando.
+- NASA APOD: crie em <https://api.nasa.gov> (botão "Generate API Key",
+  grátis, sem cartão) e cole em Perfil → Troca automática diária →
+  NASA APOD. Sem chave própria o app usa a `DEMO_KEY`
+  (30 requisições/hora, 50/dia por IP).
+- Wallhaven e Bing não precisam de chave. **Nenhuma chave é inventada
+  ou embutida no código.**
 
 ## Verificação — estado honesto
 
@@ -227,7 +205,7 @@ existe (verificado com HEAD); senão usa a URL padrão 1920x1080.
 **Falta verificar num PC com Flutter instalado:** `flutter pub get`,
 `flutter analyze`, `flutter test` e `flutter build apk --release`, além do
 teste real no celular (baixar, aplicar em tela inicial/bloqueio/ambas e
-abrir um post do Reddit em alta). Rode os comandos da seção acima antes de
+navegar nas fontes atuais). Rode os comandos da seção acima antes de
 distribuir o APK.
 
 ## Verificação do redesenho de UI (2026-11-17)
@@ -286,3 +264,40 @@ na própria tela de Configurações.
 fontes Bing e NASA, ligar a troca diária, tocar em "Aplicar o de hoje
 agora", fechar e reabrir o app (não deve trocar duas vezes no mesmo dia)
 e confirmar a troca em segundo plano no dia seguinte.
+
+## Verificação do redesenho Android (2026-11-30)
+
+Conceito Vistara Muralis aplicado ao app: tokens (`#0B0B0F`, `#16161C`,
+`#F5F5F7`, `#7C5CFF`, ciano `#22D3EE`), Home com chips e "Surpreenda-me",
+Explorar, Biblioteca (Favoritos/Baixados/Histórico/Coleções), detalhe em
+tela cheia com painel expansível e prévia de celular, e fontes reduzidas
+para só Bing, Wallhaven e NASA APOD (Reddit, Openverse, Unsplash e Pexels
+removidos — serviços, tela, campos de chave e menções).
+
+Mesma limitação: Flutter/Dart continuam ausentes nesta VM, então
+`flutter analyze` **não** foi executado para este redesenho. Verificado aqui:
+
+- ✅ Balanceamento de `{}`/`()`/`[]` em todos os 17 arquivos `.dart` de
+  `lib/` + `test/` (script Python ignorando strings e comentários) — sem
+  divergência.
+- ✅ Nenhuma referência restante a arquivos removidos
+  (`reddit_service.dart`, `openverse_service.dart`, `unsplash_service.dart`,
+  `pexels_service.dart`, `reddit_screen.dart`) e nenhum uso de
+  `WallpaperSource.reddit/openverse/unsplash/pexels`; as únicas menções
+  restantes são o campo legado `subreddit` no modelo (parse tolerante de
+  favoritos antigos) e o filtro `removedSources` em
+  `favorites_service.dart`.
+- ✅ `pubspec.yaml`, `build.gradle`, WorkManager/rotação diária e a lógica
+  de download/aplicação **não** foram tocados; nenhuma dependência nova
+  (Compartilhar copia o link — não usa `share_plus`); `rust-desktop/`
+  **não** foi tocado.
+- ✅ Favoritos: leitura tolerante por item — só itens de fontes removidas
+  ou corrompidos são descartados, sem esvaziar a lista.
+- ✅ Teste `wallpaper_model_test.dart` atualizado para os 9 estilos do
+  mockup (o teste antigo esperava 15).
+
+**Falta verificar num PC com Flutter:** `flutter pub get`,
+`flutter analyze`, `flutter test`, `flutter build apk --release` e o teste
+visual no celular (Home com chips, Surpreenda-me, Explorar com toque longo,
+Biblioteca com as 4 abas, detalhe com painel e prévia, aplicar nas 3
+telas, Baixados e Histórico, e favoritos antigos preservados).
