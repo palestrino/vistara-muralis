@@ -97,13 +97,13 @@ class WallpaperService {
       quality: quality,
     );
     final downloads = await _downloadsDirectory();
-    final vistara-muralisDir = Directory('${downloads.path}/Vistara Muralis');
-    if (!await vistara-muralisDir.exists()) {
-      await vistara-muralisDir.create(recursive: true);
+    final vistaraMuralisDir = Directory('${downloads.path}/Vistara Muralis');
+    if (!await vistaraMuralisDir.exists()) {
+      await vistaraMuralisDir.create(recursive: true);
     }
     final ext = _extensionFromUrl(file.path);
     final target = File(
-      '${vistara-muralisDir.path}/vistara-muralis_${wallpaper.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}.$ext',
+      '${vistaraMuralisDir.path}/vistara-muralis_${wallpaper.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_')}.$ext',
     );
     await file.copy(target.path);
     return target.path;
