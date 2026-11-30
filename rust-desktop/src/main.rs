@@ -1123,16 +1123,21 @@ impl App {
         });
         ui.add_space(8.0);
         // Estilos como pílulas (mockup): a selecionada com fundo violeta,
-        // as outras só com contorno escuro.
-        ui.horizontal_wrapped(|ui| {
-            for style in Style::all() {
-                if theme::chip(ui, style.label(), self.style == *style).clicked() {
-                    self.style = *style;
-                    self.start_search();
+        // as outras só com contorno escuro. Os estilos são busca do
+        // Wallhaven — o Bing e a NASA são "foto do dia" e não têm busca
+        // por estilo — por isso as pílulas só aparecem quando a fonte é
+        // o Wallhaven ou todas as fontes (que incluem o Wallhaven).
+        if self.source_filter.is_none() || self.source_filter == Some(SourceKind::Wallhaven) {
+            ui.horizontal_wrapped(|ui| {
+                for style in Style::all() {
+                    if theme::chip(ui, style.label(), self.style == *style).clicked() {
+                        self.style = *style;
+                        self.start_search();
+                    }
                 }
-            }
-        });
-        ui.add_space(4.0);
+            });
+            ui.add_space(4.0);
+        }
         ui.separator();
         let items = self.items.clone();
         self.show_grid(

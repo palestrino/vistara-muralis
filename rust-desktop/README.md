@@ -16,7 +16,7 @@ wallpapers em alta qualidade, com tema dark OLED.
 - **Navegação por estilos:** Todos, Natureza, Cidade, Abstrato, Espaço,
   Minimalista, Anime, Animais, Carros, Praia e Mar, Montanhas, AMOLED,
   Flores, Arquitetura, Tecnologia — cada estilo mapeia para query/tags por fonte.
-- **Navegação lateral:** Início (grade + busca), Explorar (fontes e coleções prontas), Favoritos, Coleções, Downloads e Configurações. O detalhe mostra autor, tags, resolução e relacionados, com atalhos **F** favoritar, **D** baixar, setas navegar e **Esc** fechar; aplicar abre um painel com monitor, ajuste (preencher/ajustar/centralizar/estender), prévia e confirmação.
+- **Navegação lateral:** Início (grade + busca), Explorar (fontes e coleções prontas), Favoritos, Coleções, Downloads e Configurações. Os estilos em pílulas (Natureza, Espaço, Anime…) só aparecem quando a fonte é o Wallhaven ou todas as fontes — o Bing e a NASA são "foto do dia" e não têm busca por estilo. O detalhe mostra autor, tags, resolução e relacionados, com atalhos **F** favoritar, **D** baixar, setas navegar e **Esc** fechar; aplicar abre um painel com monitor, ajuste (preencher/ajustar/centralizar/estender), prévia e confirmação.
 - **Qualidade máxima permitida pelo dispositivo:** o app detecta a resolução
   do monitor principal e escolhe a maior variante de URL disponível que cubra
   essa resolução (Wallhaven: arquivo original; Bing: UHD quando existe;
