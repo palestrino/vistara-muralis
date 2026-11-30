@@ -3,14 +3,12 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
-/// Fonte de wallpapers.
+/// Fonte de wallpapers — só três: Wallhaven, Bing e NASA APOD.
+/// Nenhuma precisa de chave obrigatória (a NASA aceita chave própria,
+/// mas funciona com a DEMO_KEY).
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize)]
 pub enum SourceKind {
     Wallhaven,
-    Reddit,
-    Openverse,
-    Unsplash,
-    Pexels,
     Bing,
     Nasa,
 }
@@ -19,32 +17,13 @@ impl SourceKind {
     pub fn label(&self) -> &'static str {
         match self {
             SourceKind::Wallhaven => "Wallhaven",
-            SourceKind::Reddit => "Reddit",
-            SourceKind::Openverse => "Openverse",
-            SourceKind::Unsplash => "Unsplash",
-            SourceKind::Pexels => "Pexels",
             SourceKind::Bing => "Bing do dia",
             SourceKind::Nasa => "NASA APOD",
         }
     }
 
-    /// true quando a fonte só funciona com API key configurada.
-    /// Bing não precisa de chave; a NASA funciona com a DEMO_KEY
-    /// (limitada) e aceita chave própria em Configurações.
-    pub fn needs_key(&self) -> bool {
-        matches!(self, SourceKind::Unsplash | SourceKind::Pexels)
-    }
-
     pub fn all() -> &'static [SourceKind] {
-        &[
-            SourceKind::Wallhaven,
-            SourceKind::Reddit,
-            SourceKind::Openverse,
-            SourceKind::Unsplash,
-            SourceKind::Pexels,
-            SourceKind::Bing,
-            SourceKind::Nasa,
-        ]
+        &[SourceKind::Wallhaven, SourceKind::Bing, SourceKind::Nasa]
     }
 }
 
@@ -93,6 +72,9 @@ pub struct WallpaperItem {
     pub height: u32,
     /// Página de origem (para crédito / abrir no navegador).
     pub page_url: String,
+    /// Tags do item (Wallhaven; vazio nas outras fontes).
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 impl WallpaperItem {
@@ -109,6 +91,16 @@ impl WallpaperItem {
             format!("Wallpaper {}", self.id)
         } else {
             self.title.clone()
+        }
+    }
+
+    /// Texto honesto de licença por fonte. O app não inventa licença:
+    /// no Wallhaven a licença está na página de origem do wallpaper.
+    pub fn license_label(&self) -> &'static str {
+        match self.source {
+            SourceKind::Wallhaven => "Wallhaven — veja a licença na página de origem",
+            SourceKind::Bing => "Imagem do Bing — uso pessoal",
+            SourceKind::Nasa => "Domínio público (NASA)",
         }
     }
 }
@@ -174,7 +166,7 @@ impl Style {
         }
     }
 
-    /// Termo de busca genérico (Wallhaven q=, Openverse q=, Unsplash, Pexels).
+    /// Termo de busca genérico (Wallhaven q=).
     pub fn query(&self) -> &'static str {
         match self {
             Style::All => "",
@@ -194,26 +186,46 @@ impl Style {
             Style::Tech => "technology",
         }
     }
+}
 
-    /// Subreddit sugerido para o estilo (usado na aba Reddit / fonte Reddit).
-    pub fn reddit_sub(&self) -> &'static str {
+/// Ajuste do papel de parede ao aplicar: preencher corta a imagem
+/// para cobrir a tela; ajustar mostra a imagem inteira; centralizar
+/// usa o tamanho original no centro; estender espalha pelos monitores.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
+pub enum ApplyFit {
+    Fill,
+    Fit,
+    Center,
+    Span,
+}
+
+impl ApplyFit {
+    pub fn label(&self) -> &'static str {
         match self {
-            Style::All => "wallpapers",
-            Style::Nature => "EarthPorn",
-            Style::City => "CityPorn",
-            Style::Abstract => "wallpapers",
-            Style::Space => "spaceporn",
-            Style::Minimal => "MinimalWallpaper",
-            Style::Anime => "Animewallpaper",
-            Style::Animals => "AnimalPorn",
-            Style::Cars => "carporn",
-            Style::Beach => "BeachPorn",
-            Style::Mountains => "EarthPorn",
-            Style::Amoled => "amoledbackgrounds",
-            Style::Flowers => "BotanicalPorn",
-            Style::Architecture => "ArchitecturePorn",
-            Style::Tech => "wallpapers",
+            ApplyFit::Fill => "Preencher",
+            ApplyFit::Fit => "Ajustar",
+            ApplyFit::Center => "Centralizar",
+            ApplyFit::Span => "Estender",
         }
+    }
+
+    pub fn desc(&self) -> &'static str {
+        match self {
+            ApplyFit::Fill => "Corta a imagem para cobrir a tela inteira.",
+            ApplyFit::Fit => "Mostra a imagem inteira, com bordas se preciso.",
+            ApplyFit::Center => "Imagem no tamanho original, no centro da tela.",
+            ApplyFit::Span => "Espalha a imagem por todos os monitores.",
+        }
+    }
+
+    pub fn all() -> &'static [ApplyFit] {
+        &[ApplyFit::Fill, ApplyFit::Fit, ApplyFit::Center, ApplyFit::Span]
+    }
+}
+
+impl Default for ApplyFit {
+    fn default() -> Self {
+        ApplyFit::Fill
     }
 }
 
@@ -224,11 +236,10 @@ impl Style {
 #[serde(default)]
 pub struct Settings {
     pub download_dir: String,
-    pub unsplash_key: String,
-    pub pexels_key: String,
-    /// true = OLED puro (#000000); false = dark #121212.
+    /// true = OLED puro (#000000); false = fundo escuro #0B0B0F.
     pub oled_pure: bool,
-    pub subreddits: Vec<String>,
+    /// Ajuste usado ao aplicar o papel de parede.
+    pub apply_fit: ApplyFit,
     pub enabled_sources: Vec<SourceKind>,
     /// Troca automática diária de wallpaper (Bing / NASA).
     pub daily_enabled: bool,
@@ -246,6 +257,29 @@ pub struct Settings {
     pub start_with_system: bool,
 }
 
+/// Remove de um settings.json antigo as entradas que não existem mais:
+/// fontes removidas em `enabled_sources` e `daily_source` antiga.
+/// Devolve o JSON limpo; se nenhuma fonte válida restar, usa todas.
+fn sanitize_settings_json(mut v: serde_json::Value) -> serde_json::Value {
+    if let Some(obj) = v.as_object_mut() {
+        if let Some(srcs) = obj.get_mut("enabled_sources").and_then(|s| s.as_array_mut()) {
+            srcs.retain(|s| serde_json::from_value::<SourceKind>(s.clone()).is_ok());
+            if srcs.is_empty() {
+                *srcs = SourceKind::all()
+                    .iter()
+                    .map(|k| serde_json::to_value(k).unwrap_or(serde_json::Value::Null))
+                    .collect();
+            }
+        }
+        if let Some(ds) = obj.get("daily_source") {
+            if serde_json::from_value::<DailySource>(ds.clone()).is_err() {
+                obj.remove("daily_source");
+            }
+        }
+    }
+    v
+}
+
 /// Padrão `true` para campos booleanos novos (o `#[serde(default)]` do
 /// struct usaria `false` sem isso, e quebraria o comportamento de quem
 /// já tem um settings.json antigo sem esses campos).
@@ -258,19 +292,8 @@ impl Default for Settings {
         let dl = default_download_dir().to_string_lossy().to_string();
         Self {
             download_dir: dl,
-            unsplash_key: String::new(),
-            pexels_key: String::new(),
             oled_pure: true,
-            subreddits: vec![
-                "wallpapers".into(),
-                "wallpaper".into(),
-                "EarthPorn".into(),
-                "Animewallpaper".into(),
-                "MobileWallpaper".into(),
-                "amoledbackgrounds".into(),
-                "DesktopWallpaper".into(),
-                "wallpapers4k".into(),
-            ],
+            apply_fit: ApplyFit::Fill,
             enabled_sources: SourceKind::all().to_vec(),
             daily_enabled: false,
             daily_source: DailySource::Alternate,
@@ -293,6 +316,17 @@ impl Settings {
         if let Ok(text) = std::fs::read_to_string(&p) {
             if let Ok(s) = serde_json::from_str::<Settings>(&text) {
                 return s;
+            }
+            // Migração: settings.json de versões antigas pode listar
+            // fontes removidas (Reddit/Openverse/Unsplash/Pexels) em
+            // enabled_sources ou uma daily_source antiga — a variante
+            // desconhecida quebra o parse inteiro. Remove só as
+            // entradas inválidas e mantém o resto.
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) {
+                if let Ok(s) = serde_json::from_value::<Settings>(sanitize_settings_json(v)) {
+                    s.save();
+                    return s;
+                }
             }
         }
         Settings::default()
@@ -336,4 +370,36 @@ pub fn default_download_dir() -> PathBuf {
 pub fn thumb_cache_dir() -> PathBuf {
     let base = dirs::cache_dir().unwrap_or_else(|| PathBuf::from("."));
     base.join("vistara-muralis").join("thumbs")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sanitize_keeps_valid_sources_and_drops_removed_ones() {
+        let old = serde_json::json!({
+            "download_dir": "/tmp",
+            "oled_pure": true,
+            "enabled_sources": ["Wallhaven", "Reddit", "Openverse", "Bing"],
+            "daily_source": "Alternate",
+            "nasa_api_key": "DEMO_KEY"
+        });
+        let clean = sanitize_settings_json(old);
+        let s: Settings = serde_json::from_value(clean).expect("sanitized settings parse");
+        assert_eq!(s.enabled_sources, vec![SourceKind::Wallhaven, SourceKind::Bing]);
+        assert_eq!(s.daily_source, DailySource::Alternate);
+    }
+
+    #[test]
+    fn sanitize_empty_sources_falls_back_to_all() {
+        let old = serde_json::json!({
+            "enabled_sources": ["Reddit", "Pexels"],
+            "daily_source": "Reddit"
+        });
+        let clean = sanitize_settings_json(old);
+        let s: Settings = serde_json::from_value(clean).expect("sanitized settings parse");
+        assert_eq!(s.enabled_sources, SourceKind::all().to_vec());
+        assert_eq!(s.daily_source, DailySource::Alternate);
+    }
 }

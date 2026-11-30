@@ -3,12 +3,8 @@
 Aplicativo desktop para **Windows e Linux** que permite baixar e aplicar
 wallpapers em alta qualidade, com tema dark OLED.
 
-- **UI em pt-BR**, fundo OLED puro `#000000`, cards `#0F0F0F`, acento `#7C5CFF`.
-- **Fontes:** Wallhaven (sem chave), Reddit (JSON público, sem login),
-  Openverse (sem chave), Unsplash e Pexels (**opcionais**, com campo de API key
-  nas Configurações — sem chave a fonte fica desabilitada e mostra aviso;
-  o app nunca inventa chave), **Bing do dia** (sem chave) e **NASA APOD**
-  (funciona com a DEMO_KEY, chave própria recomendada).
+- **UI em pt-BR**, fundo `#0B0B0F` (OLED puro `#000000` opcional), superfícies/cards `#16161C`, acento `#7C5CFF`, secundário ciano `#22D3EE`.
+- **Fontes:** só **Wallhaven** (sem chave), **Bing do dia** (sem chave) e **NASA APOD** (funciona com a DEMO_KEY gratuita, chave própria recomendada — campo nas Configurações; o app nunca inventa chave).
 - **Papel de parede automático:** troca diária com o Bing do dia e/ou a
   NASA APOD — ligue em Configurações → "🗓 Papel de parede automático".
   Verifica na abertura do app e a cada 60 minutos com o app aberto; a
@@ -20,15 +16,11 @@ wallpapers em alta qualidade, com tema dark OLED.
 - **Navegação por estilos:** Todos, Natureza, Cidade, Abstrato, Espaço,
   Minimalista, Anime, Animais, Carros, Praia e Mar, Montanhas, AMOLED,
   Flores, Arquitetura, Tecnologia — cada estilo mapeia para query/tags por fonte.
-- **Aba Reddit:** lista editável de subreddits (padrão: wallpapers, wallpaper,
-  EarthPorn, Animewallpaper, MobileWallpaper, amoledbackgrounds,
-  DesktopWallpaper, wallpapers4k), ordenação hot/top/new, filtro só-imagens
-  (jpg/png/webp, i.redd.it/preview.redd.it). Clicar num post mostra a prévia
-  em alta e o botão Aplicar.
+- **Navegação lateral:** Início (grade + busca), Explorar (fontes e coleções prontas), Favoritos, Coleções, Downloads e Configurações. O detalhe mostra autor, tags, resolução e relacionados, com atalhos **F** favoritar, **D** baixar, setas navegar e **Esc** fechar; aplicar abre um painel com monitor, ajuste (preencher/ajustar/centralizar/estender), prévia e confirmação.
 - **Qualidade máxima permitida pelo dispositivo:** o app detecta a resolução
   do monitor principal e escolhe a maior variante de URL disponível que cubra
-  essa resolução (Wallhaven: arquivo original; Reddit: maior preview;
-  Openverse/Unsplash/Pexels: URL original). A resolução aparece no card.
+  essa resolução (Wallhaven: arquivo original; Bing: UHD quando existe;
+  NASA: URL original). A resolução aparece no card.
 - **Download** em `~/Pictures/Vistara Muralis` (Windows: `Pictures\Vistara Muralis`) antes de aplicar.
 - **Aplicar papel de parede:** Windows via crate `wallpaper`
   (SystemParametersInfoW); Linux via crate `wallpaper` com fallback por DE
@@ -36,8 +28,8 @@ wallpapers em alta qualidade, com tema dark OLED.
   `xfconf-query`, `feh --bg-fill`). O método usado aparece no log; se falhar,
   o erro mostra o comando manual.
 - **Favoritos** persistidos em JSON (`~/.config/vistara-muralis/favorites.json`).
-- **Configurações:** pasta de download, API keys Unsplash/Pexels, OLED puro
-  (`#000000`) vs dark (`#121212`), lista de subreddits.
+- **Configurações:** pasta de download, chave da NASA APOD (com instruções),
+  OLED puro (`#000000`) vs fundo `#0B0B0F`, ajuste de aplicação.
 - Miniaturas com carregamento assíncrono e cache em disco
   (`~/.cache/vistara-muralis/thumbs`).
 
@@ -334,14 +326,6 @@ Outras formas de abrir minimizado / sem janela:
 ## Fontes e limites honestos
 
 - **Wallhaven:** API pública, sem chave, só conteúdo SFW (`purity=100`).
-- **Reddit:** JSON público, sem login, com `User-Agent: VistaraMuralis/1.0`.
-  O Reddit pode limitar requisições anônimas (HTTP 429) — nesse caso aguarde
-  alguns minutos. Só posts com imagem entram na grade.
-- **Openverse:** API pública, sem chave; só imagens com licença aberta.
-- **Unsplash:** precisa de Access Key gratuita
-  (https://unsplash.com/developers). Sem ela, a fonte fica desabilitada.
-- **Pexels:** precisa de API key gratuita (https://www.pexels.com/api/).
-  Sem ela, a fonte fica desabilitada.
 - **Bing do dia:** API pública, sem chave
   (`bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=pt-BR`).
   A variante UHD (3840x2160) é usada quando existe (confirmada com HEAD);
@@ -356,10 +340,10 @@ Outras formas de abrir minimizado / sem janela:
 ```
 Cargo.toml
 src/
-  main.rs       — app eframe/egui: topo fixo com busca, abas, grade, detalhe
+  main.rs       — app eframe/egui: sidebar, busca, grade, detalhe, aplicar
   theme.rs      — sistema visual OLED: paleta, tipografia, cards, selos, toggle
   models.rs     — WallpaperItem, SourceKind, DailySource, Style, Settings
-  sources.rs    — clientes Wallhaven / Reddit / Openverse / Unsplash / Pexels / Bing / NASA
+  sources.rs    — clientes Wallhaven / Bing / NASA APOD
   daily.rs      — troca automática diária (Bing/NASA), estado em daily_state.json, --daily-once
   tray.rs       — ícone da bandeja (menu Abrir / Hoje / Sair) + autostart (Run no Windows, .desktop no Linux)
   quality.rs    — resolução do monitor + escolha da maior variante

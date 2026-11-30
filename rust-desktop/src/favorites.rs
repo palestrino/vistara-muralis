@@ -14,8 +14,26 @@ pub fn load() -> Vec<WallpaperItem> {
         if let Ok(list) = serde_json::from_str::<Vec<WallpaperItem>>(&text) {
             return list;
         }
+        // Migração: favoritos antigos podem ser de fontes removidas
+        // (Reddit/Openverse/Unsplash/Pexels) — a variante desconhecida
+        // quebra o parse do vetor inteiro. Mantém só os itens válidos
+        // e regrava o arquivo, em vez de esvaziar os favoritos.
+        if let Ok(values) = serde_json::from_str::<Vec<serde_json::Value>>(&text) {
+            let kept = migrate_favorites(values);
+            save(&kept);
+            return kept;
+        }
     }
     Vec::new()
+}
+
+/// Mantém só os favoritos que ainda desserializam (descarta os de
+/// fontes removidas) — usado na migração de arquivos antigos.
+fn migrate_favorites(values: Vec<serde_json::Value>) -> Vec<WallpaperItem> {
+    values
+        .into_iter()
+        .filter_map(|v| serde_json::from_value(v).ok())
+        .collect()
 }
 
 pub fn save(list: &[WallpaperItem]) {
@@ -43,4 +61,21 @@ pub fn toggle(list: &mut Vec<WallpaperItem>, item: &WallpaperItem) -> bool {
 
 pub fn is_favorite(list: &[WallpaperItem], item: &WallpaperItem) -> bool {
     list.iter().any(|f| f.id == item.id && f.source == item.source)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn migrate_drops_removed_source_favorites() {
+        let old = serde_json::json!([
+            {"id": "1", "title": "A", "author": "", "source": "Wallhaven", "source_label": "Wallhaven", "thumb_url": "", "full_url": "", "width": 1, "height": 1, "page_url": ""},
+            {"id": "2", "title": "B", "author": "", "source": "Reddit", "source_label": "r/x", "thumb_url": "", "full_url": "", "width": 1, "height": 1, "page_url": ""}
+        ]);
+        let values: Vec<serde_json::Value> = serde_json::from_value(old).unwrap();
+        let kept = migrate_favorites(values);
+        assert_eq!(kept.len(), 1);
+        assert_eq!(kept[0].id, "1");
+    }
 }

@@ -1,27 +1,33 @@
-//! Sistema visual do Vistara Muralis (tema dark OLED).
+//! Sistema visual do Vistara Muralis (tema escuro do conceito).
 //!
-//! Paleta fixa:
-//! - fundo OLED puro `#000000`, superfícies `#0F0F0F`, cards `#161616`
-//! - borda `#262626`, texto `#FFFFFF`, texto secundário `#A1A1AA`
-//! - acento violeta `#7C5CFF`, sucesso `#22C55E`, erro `#EF4444`
-//! Cantos arredondados 12–16 e espaçamento consistente.
+//! Paleta do conceito (fundo padrão, não OLED puro):
+//! - fundo `#0B0B0F`, superfícies e cards `#16161C`
+//! - borda `#262626`, texto `#F5F5F7`, texto secundário `#A1A1AA`
+//! - acento violeta `#7C5CFF`, acento secundário ciano `#22D3EE`
+//! - sucesso `#22C55E`, erro `#EF4444`
+//! O OLED puro (`#000000`) continua disponível pelo toggle em
+//! Configurações. Cantos: card 20, miniatura 16, botão em pílula.
 
 use egui::{Align2, Color32, FontId, Margin, RichText, Rounding, TextStyle};
 
 pub const BG: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
-pub const BG_DARK: Color32 = Color32::from_rgb(0x12, 0x12, 0x12);
-pub const SURFACE: Color32 = Color32::from_rgb(0x0F, 0x0F, 0x0F);
-pub const CARD: Color32 = Color32::from_rgb(0x16, 0x16, 0x16);
+pub const BG_DARK: Color32 = Color32::from_rgb(0x0B, 0x0B, 0x0F);
+pub const SURFACE: Color32 = Color32::from_rgb(0x16, 0x16, 0x1C);
+pub const CARD: Color32 = Color32::from_rgb(0x16, 0x16, 0x1C);
 pub const BORDER: Color32 = Color32::from_rgb(0x26, 0x26, 0x26);
-pub const TEXT: Color32 = Color32::WHITE;
+pub const TEXT: Color32 = Color32::from_rgb(0xF5, 0xF5, 0xF7);
 pub const MUTED: Color32 = Color32::from_rgb(0xA1, 0xA1, 0xAA);
 pub const ACCENT: Color32 = Color32::from_rgb(0x7C, 0x5C, 0xFF);
 pub const ACCENT_HOVER: Color32 = Color32::from_rgb(0x8F, 0x73, 0xFF);
+/// Acento secundário do conceito: ciano, só para links, progresso e
+/// filtro de cor ativo — nunca compete com o violeta como ação.
+pub const CYAN: Color32 = Color32::from_rgb(0x22, 0xD3, 0xEE);
 pub const SUCCESS: Color32 = Color32::from_rgb(0x22, 0xC5, 0x5E);
 pub const ERROR: Color32 = Color32::from_rgb(0xEF, 0x44, 0x44);
 pub const WARN: Color32 = Color32::from_rgb(0xFF, 0xB0, 0x20);
 
-/// Aplica o tema OLED + tipografia/espaçamento ao contexto egui.
+/// Aplica o tema escuro do conceito + tipografia/espaçamento ao contexto egui.
+/// `oled_pure = true` usa fundo `#000000`; false usa o fundo padrão `#0B0B0F`.
 pub fn apply(ctx: &egui::Context, oled_pure: bool) {
     let mut visuals = egui::Visuals::dark();
     let bg = if oled_pure { BG } else { BG_DARK };
@@ -36,17 +42,17 @@ pub fn apply(ctx: &egui::Context, oled_pure: bool) {
     visuals.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, TEXT);
     visuals.widgets.inactive.bg_fill = SURFACE;
     visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, BORDER);
-    visuals.widgets.inactive.rounding = Rounding::same(12.0);
-    visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(0x22, 0x22, 0x22);
+    visuals.widgets.inactive.rounding = Rounding::same(16.0);
+    visuals.widgets.hovered.bg_fill = egui::Color32::from_rgb(0x22, 0x22, 0x2A);
     visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
-    visuals.widgets.hovered.rounding = Rounding::same(12.0);
-    visuals.widgets.active.bg_fill = egui::Color32::from_rgb(0x2A, 0x2A, 0x2A);
-    visuals.widgets.active.rounding = Rounding::same(12.0);
+    visuals.widgets.hovered.rounding = Rounding::same(16.0);
+    visuals.widgets.active.bg_fill = egui::Color32::from_rgb(0x2A, 0x2A, 0x33);
+    visuals.widgets.active.rounding = Rounding::same(16.0);
     visuals.widgets.open.bg_fill = SURFACE;
-    visuals.widgets.open.rounding = Rounding::same(12.0);
+    visuals.widgets.open.rounding = Rounding::same(16.0);
     visuals.selection.bg_fill = ACCENT;
     visuals.selection.stroke = egui::Stroke::new(1.0_f32, ACCENT);
-    visuals.hyperlink_color = ACCENT;
+    visuals.hyperlink_color = CYAN;
     visuals.override_text_color = Some(TEXT);
     visuals.error_fg_color = ERROR;
     visuals.warn_fg_color = WARN;
@@ -65,26 +71,89 @@ pub fn apply(ctx: &egui::Context, oled_pure: bool) {
     ctx.set_style(style);
 }
 
-/// Marca do Vistara Muralis: quadrado violeta arredondado com "V" branco +
-/// o texto "Vistara Muralis" ao lado. O "V" é desenhado duas vezes com um
+/// Marca do Vistara Muralis para a barra lateral: quadrado violeta
+/// arredondado com "V" branco + "Vistara" em destaque e "Muralis"
+/// abaixo, como no mockup. O "V" é desenhado duas vezes com um
 /// pequeno deslocamento (negrito falso): o egui 0.29 não tem peso
 /// negrito na fonte padrão — `RichText::strong()` só clareia a cor.
 pub fn logo(ui: &mut egui::Ui) {
-    let size = 40.0;
-    let (rect, _resp) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
-    let painter = ui.painter();
-    painter.rect_filled(rect, Rounding::same(11.0), ACCENT);
-    let font = FontId::new(26.0, egui::FontFamily::Proportional);
-    painter.text(rect.center(), Align2::CENTER_CENTER, "V", font.clone(), TEXT);
-    painter.text(
-        rect.center() + egui::vec2(0.8, 0.0),
-        Align2::CENTER_CENTER,
-        "V",
-        font,
-        TEXT,
+    ui.horizontal(|ui| {
+        let size = 36.0;
+        let (rect, _resp) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
+        let painter = ui.painter();
+        painter.rect_filled(rect, Rounding::same(10.0), ACCENT);
+        let font = FontId::new(24.0, egui::FontFamily::Proportional);
+        painter.text(rect.center(), Align2::CENTER_CENTER, "V", font.clone(), TEXT);
+        painter.text(
+            rect.center() + egui::vec2(0.8, 0.0),
+            Align2::CENTER_CENTER,
+            "V",
+            font,
+            TEXT,
+        );
+        ui.add_space(10.0);
+        ui.vertical(|ui| {
+            ui.label(RichText::new("Vistara").size(20.0).strong());
+            ui.label(RichText::new("Muralis").size(14.0).color(MUTED));
+        });
+    });
+}
+
+/// Item da barra lateral: linha larga com o rótulo alinhado à esquerda.
+/// O ativo tem fundo violeta e texto branco; o hover, fundo discreto.
+/// Retorna true quando clicado. Sem ícone: a fonte padrão do egui não
+/// garante os glifos dos ícones do mockup (⌂, ◎, ▤) e um quadrado vazio
+/// ficaria pior que só o texto.
+pub fn sidebar_item(ui: &mut egui::Ui, label: &str, active: bool) -> bool {
+    let (rect, resp) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 40.0), egui::Sense::click());
+    if active {
+        ui.painter()
+            .rect_filled(rect, Rounding::same(12.0), ACCENT);
+    } else if resp.hovered() {
+        ui.painter().rect_filled(
+            rect,
+            Rounding::same(12.0),
+            Color32::from_rgb(0x22, 0x22, 0x2A),
+        );
+    }
+    let color = if active { TEXT } else { MUTED };
+    ui.painter().text(
+        rect.min + egui::vec2(14.0, 20.0),
+        Align2::LEFT_CENTER,
+        label,
+        FontId::proportional(15.0),
+        color,
     );
-    ui.add_space(10.0);
-    ui.label(RichText::new("Vistara Muralis").size(32.0).strong());
+    if resp.hovered() {
+        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+    }
+    resp.clicked()
+}
+
+/// Pílula de filtro (estilos, fontes): selecionada = fundo violeta e
+/// texto branco em negrito; senão, só contorno escuro e texto cinza.
+pub fn chip(ui: &mut egui::Ui, label: &str, selected: bool) -> egui::Response {
+    let mut text = RichText::new(label)
+        .size(13.0)
+        .color(if selected { TEXT } else { MUTED });
+    if selected {
+        text = text.strong();
+    }
+    ui.add(
+        egui::Button::new(text)
+            .fill(if selected {
+                ACCENT
+            } else {
+                Color32::TRANSPARENT
+            })
+            .stroke(egui::Stroke::new(
+                1.0_f32,
+                if selected { ACCENT } else { BORDER },
+            ))
+            .rounding(Rounding::same(16.0))
+            .min_size(egui::vec2(0.0, 28.0)),
+    )
 }
 
 /// Título grande de seção.
@@ -97,12 +166,12 @@ pub fn muted(ui: &mut egui::Ui, text: &str) {
     ui.label(RichText::new(text).small().color(MUTED));
 }
 
-/// Moldura de card: fundo #161616, borda #262626, cantos 14.
+/// Moldura de card: fundo #16161C, borda #262626, cantos 20 (conceito).
 pub fn card_frame() -> egui::Frame {
     egui::Frame::none()
         .fill(CARD)
         .stroke(egui::Stroke::new(1.0_f32, BORDER))
-        .rounding(Rounding::same(14.0))
+        .rounding(Rounding::same(20.0))
         .inner_margin(Margin::same(10.0))
 }
 
@@ -215,10 +284,10 @@ pub fn loading_rect(ui: &mut egui::Ui, size: egui::Vec2) {
     let pulse = 0.5 + 0.5 * (t * std::f64::consts::TAU / 1.2).sin();
     let glow_alpha = (10.0 + 36.0 * pulse) as u8;
     let painter = ui.painter();
-    painter.rect_filled(rect, Rounding::same(12.0), SURFACE);
+    painter.rect_filled(rect, Rounding::same(16.0), SURFACE);
     painter.rect_filled(
         rect.shrink(1.0),
-        Rounding::same(11.0),
+        Rounding::same(15.0),
         Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, glow_alpha),
     );
     // Tudo que varre ou marca posição fica recortado ao retângulo.
@@ -232,7 +301,7 @@ pub fn loading_rect(ui: &mut egui::Ui, size: egui::Vec2) {
             egui::pos2(bx, rect.top()),
             egui::vec2(band_w, rect.height()),
         ),
-        Rounding::same(12.0),
+        Rounding::same(16.0),
         Color32::from_rgba_unmultiplied(0xFF, 0xFF, 0xFF, 14),
     );
     // Formas dos selos (mesmas posições dos selos reais do card).

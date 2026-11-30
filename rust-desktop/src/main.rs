@@ -1,8 +1,8 @@
 //! Vistara Muralis — aplicativo desktop (Windows e Linux) para baixar e aplicar
 //! wallpapers em alta qualidade, com tema dark OLED.
 //!
-//! UI em pt-BR. Fontes: Wallhaven, Reddit, Openverse, Unsplash e Pexels.
-//! O sistema visual vive em `theme.rs` (paleta OLED, cards, selos, toggle).
+//! UI em pt-BR. Fontes: Wallhaven, Bing do dia e NASA APOD.
+//! O sistema visual vive em `theme.rs` (paleta do conceito, cards, selos, toggle).
 
 // No Windows, o app em release não abre a janela do terminal junto
 // (só a janela do app). Em debug o terminal continua aparecendo, para
@@ -22,9 +22,8 @@ mod sources;
 mod theme;
 mod tray;
 
-use models::{DailySource, Settings, SourceKind, Style, WallpaperItem};
+use models::{ApplyFit, DailySource, Settings, SourceKind, Style, WallpaperItem};
 use quality::DeviceInfo;
-use sources::RedditSort;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -32,18 +31,22 @@ use std::time::Instant;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Tab {
-    Browse,
-    Reddit,
+    Home,
+    Explore,
     Favorites,
+    Collections,
+    Downloads,
     Settings,
 }
 
 impl Tab {
     fn label(&self) -> &'static str {
         match self {
-            Tab::Browse => "Explorar",
-            Tab::Reddit => "Reddit",
+            Tab::Home => "Início",
+            Tab::Explore => "Explorar",
             Tab::Favorites => "Favoritos",
+            Tab::Collections => "Coleções",
+            Tab::Downloads => "Downloads",
             Tab::Settings => "Configurações",
         }
     }
@@ -53,7 +56,6 @@ impl Tab {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RetryKind {
     Browse,
-    Reddit,
     None,
 }
 
@@ -90,12 +92,14 @@ struct App {
     search_text: String,
     style: Style,
     source_filter: Option<SourceKind>,
-    reddit_sub: String,
-    reddit_sort: RedditSort,
-    reddit_query: String,
-    new_subreddit: String,
+    /// Filtro da tela Coleções (favoritos por fonte); None = todas.
+    collection_source: Option<SourceKind>,
+    /// Arquivos da pasta de downloads (caminho, tamanho, modificação).
+    download_files: Vec<(PathBuf, u64, std::time::SystemTime)>,
     selected: Option<WallpaperItem>,
     show_detail: bool,
+    /// Painel de aplicar aberto dentro da janela de detalhe.
+    show_apply: bool,
     textures: HashMap<String, egui::TextureHandle>,
     pending_thumbs: HashSet<String>,
     pending_full: HashSet<String>,
@@ -105,7 +109,6 @@ struct App {
     status: String,
     searching: bool,
     last_error: Option<String>,
-    last_was_reddit: bool,
     device: DeviceInfo,
     daily_state: daily::DailyState,
     daily_busy: bool,
@@ -157,19 +160,18 @@ impl App {
             "O Vistara Muralis ainda não está no menu de aplicativos.".into()
         };
         let mut app = App {
-            reddit_sub: settings.subreddits.first().cloned().unwrap_or_else(|| "wallpapers".into()),
             settings,
             favorites,
-            tab: Tab::Browse,
+            tab: Tab::Home,
             items: Vec::new(),
             search_text: String::new(),
             style: Style::All,
             source_filter: None,
-            reddit_sort: RedditSort::Hot,
-            reddit_query: String::new(),
-            new_subreddit: String::new(),
+            collection_source: None,
+            download_files: Vec::new(),
             selected: None,
             show_detail: false,
+            show_apply: false,
             textures: HashMap::new(),
             pending_thumbs: HashSet::new(),
             pending_full: HashSet::new(),
@@ -179,7 +181,6 @@ impl App {
             status: "Buscando wallpapers populares…".into(),
             searching: true,
             last_error: None,
-            last_was_reddit: false,
             device,
             daily_state: daily::DailyState::load(),
             daily_busy: false,
@@ -316,7 +317,6 @@ impl App {
     fn start_search(&mut self) {
         self.searching = true;
         self.last_error = None;
-        self.last_was_reddit = false;
         self.status = "Buscando wallpapers…".into();
         let tx = self.tx.clone();
         let settings = self.settings.clone();
@@ -325,7 +325,7 @@ impl App {
         let source = self.source_filter;
         std::thread::spawn(move || {
             let (items, errors) = match source {
-                Some(kind) => match sources::search_source(kind, &query, style, &settings, style.reddit_sub()) {
+                Some(kind) => match sources::search_source(kind, &query, style, &settings) {
                     Ok(items) => (items, Vec::new()),
                     Err(e) => (Vec::new(), vec![format!("{}: {e}", kind.label())]),
                 },
@@ -335,30 +335,8 @@ impl App {
         });
     }
 
-    fn start_reddit_search(&mut self) {
-        self.searching = true;
-        self.last_error = None;
-        self.last_was_reddit = true;
-        self.status = format!("Buscando r/{}…", self.reddit_sub);
-        let tx = self.tx.clone();
-        let sub = self.reddit_sub.clone();
-        let sort = self.reddit_sort;
-        let query = self.reddit_query.clone();
-        std::thread::spawn(move || {
-            let (items, errors) = match sources::fetch_reddit(&sub, sort, &query) {
-                Ok(items) => (items, Vec::new()),
-                Err(e) => (Vec::new(), vec![format!("Reddit r/{sub}: {e}")]),
-            };
-            let _ = tx.send(Msg::SearchDone { items, errors });
-        });
-    }
-
     fn retry_last_search(&mut self) {
-        if self.last_was_reddit {
-            self.start_reddit_search();
-        } else {
-            self.start_search();
-        }
+        self.start_search();
     }
 
     // ---------------------------------------------------------- miniaturas ---
@@ -403,9 +381,12 @@ impl App {
     // ------------------------------------------------------ baixar/aplicar ---
 
     /// Baixa (e opcionalmente aplica) em thread, para não travar a UI.
+    /// Ao aplicar, usa o ajuste escolhido em Configurações
+    /// (`settings.apply_fit`).
     fn run_job(&mut self, item: WallpaperItem, apply_after: bool) {
         let tx = self.tx.clone();
         let dir = PathBuf::from(self.settings.download_dir.clone());
+        let fit = self.settings.apply_fit;
         let label = if apply_after {
             format!("Aplicando {}", item.display_title())
         } else {
@@ -416,7 +397,7 @@ impl App {
             let result = (|| -> Result<(PathBuf, Option<String>), String> {
                 let path = sources::download_full(&item, &dir)?;
                 if apply_after {
-                    let via = apply::apply_wallpaper(&path)?;
+                    let via = apply::apply_wallpaper_mode(&path, apply::mode_for_fit(fit))?;
                     Ok((path, Some(via)))
                 } else {
                     Ok((path, None))
@@ -441,6 +422,127 @@ impl App {
                 }
             }
         });
+    }
+
+    // ------------------------------------------------------------- helpers ---
+
+    /// Quantas colunas cabem na largura disponível (2 a 4, cards ~320 px).
+    fn grid_cols(avail: f32) -> usize {
+        let gap = 16.0;
+        (((avail + gap) / 336.0).floor() as usize).clamp(2, 4)
+    }
+
+    /// A lista de onde veio o item selecionado (grade atual ou favoritos):
+    /// é ela que a janela de detalhe usa para navegar e relacionados.
+    fn detail_list(&self) -> Vec<WallpaperItem> {
+        if let Some(sel) = &self.selected {
+            if self
+                .items
+                .iter()
+                .any(|i| i.id == sel.id && i.source == sel.source)
+            {
+                return self.items.clone();
+            }
+            if self
+                .favorites
+                .iter()
+                .any(|i| i.id == sel.id && i.source == sel.source)
+            {
+                return self.favorites.clone();
+            }
+        }
+        self.items.clone()
+    }
+
+    /// Anda um item na lista do detalhe (setas ← →). Sem volta ao início.
+    fn detail_step(&mut self, dir: i32) {
+        let Some(sel) = self.selected.clone() else {
+            return;
+        };
+        let list = self.detail_list();
+        if let Some(pos) = list
+            .iter()
+            .position(|i| i.id == sel.id && i.source == sel.source)
+        {
+            let next = pos as i32 + dir;
+            if next >= 0 && (next as usize) < list.len() {
+                let item = list[next as usize].clone();
+                self.selected = Some(item.clone());
+                self.show_apply = false;
+                self.request_full(&item);
+            }
+        }
+    }
+
+    /// Lê a pasta de downloads e guarda os arquivos de imagem, mais
+    /// recentes primeiro. Chamado ao entrar na aba Downloads e no botão
+    /// "Recarregar lista".
+    fn scan_downloads(&mut self) {
+        let dir = PathBuf::from(self.settings.download_dir.clone());
+        let mut files: Vec<(PathBuf, u64, std::time::SystemTime)> = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(&dir) {
+            for entry in rd.flatten() {
+                let path = entry.path();
+                let is_image = path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .map(|e| matches!(e.to_lowercase().as_str(), "jpg" | "jpeg" | "png" | "webp"))
+                    .unwrap_or(false);
+                if !is_image {
+                    continue;
+                }
+                if let Ok(meta) = entry.metadata() {
+                    files.push((
+                        path,
+                        meta.len(),
+                        meta.modified().unwrap_or(std::time::SystemTime::UNIX_EPOCH),
+                    ));
+                }
+            }
+        }
+        files.sort_by(|a, b| b.2.cmp(&a.2));
+        self.download_files = files;
+    }
+
+    /// Abre a pasta de downloads no gerenciador de arquivos do sistema.
+    fn open_download_dir(&mut self) {
+        let dir = self.settings.download_dir.clone();
+        let spawned = {
+            #[cfg(target_os = "windows")]
+            {
+                std::process::Command::new("explorer").arg(&dir).spawn()
+            }
+            #[cfg(target_os = "linux")]
+            {
+                std::process::Command::new("xdg-open").arg(&dir).spawn()
+            }
+            #[cfg(not(any(target_os = "windows", target_os = "linux")))]
+            {
+                std::process::Command::new("true").spawn()
+            }
+        };
+        match spawned {
+            Ok(_) => {
+                self.status = format!("Abrindo pasta {dir}.");
+            }
+            Err(e) => {
+                self.status = format!("Não consegui abrir a pasta: {e}");
+            }
+        }
+    }
+
+    /// Aplica um arquivo já baixado, com o ajuste escolhido em Configurações.
+    fn apply_downloaded(&mut self, path: &PathBuf) {
+        match apply::apply_wallpaper_mode(path, apply::mode_for_fit(self.settings.apply_fit)) {
+            Ok(via) => {
+                self.status = format!("✓ Wallpaper aplicado ({via}).");
+                self.log(format!("Download aplicado via {via}: {}.", path.display()));
+            }
+            Err(e) => {
+                self.status = format!("Falhou: {e}");
+                self.log(format!("Aplicar download: ERRO — {e}"));
+            }
+        }
     }
 
     // ------------------------------------------------------------- mensagens ---
@@ -511,10 +613,13 @@ impl App {
 
     // ------------------------------------------------------------------- UI ---
 
-    /// Um card da grade, igual ao mockup: só a imagem 16:9, com o selo
-    /// da fonte (topo-esquerda), o selo da resolução (base-esquerda) e o
-    /// coração de favorito (topo-direita) pintados SOBRE a imagem.
-    /// Clicar na imagem seleciona o item (borda violeta) e abre o detalhe.
+    /// Um card da grade, igual ao mockup: imagem 16:9 com cantos
+    /// arredondados, selo da fonte (topo-esquerda), selo da resolução
+    /// (base-esquerda) e coração de favorito (topo-direita) pintados
+    /// SOBRE a imagem; título e qualidade abaixo. No hover, uma barra
+    /// com as ações rápidas (favoritar, baixar, abrir) aparece sobre a
+    /// base da imagem. Clicar na imagem seleciona o item (borda violeta)
+    /// e abre o detalhe.
     fn show_card(&mut self, ui: &mut egui::Ui, item: &WallpaperItem, img_w: f32, img_h: f32) {
         let selected = self
             .selected
@@ -539,7 +644,7 @@ impl App {
                     Some(tex) => {
                         let img = egui::Image::new(&tex)
                             .fit_to_exact_size(egui::vec2(img_w, img_h))
-                            .rounding(egui::Rounding::same(12.0));
+                            .rounding(egui::Rounding::same(16.0));
                         let resp = ui.add_sized(
                             egui::vec2(img_w, img_h),
                             egui::ImageButton::new(img),
@@ -547,6 +652,7 @@ impl App {
                         if resp.clicked() {
                             self.selected = Some(item.clone());
                             self.show_detail = true;
+                            self.show_apply = false;
                             self.request_full(item);
                         }
                         // Selos sobre a imagem: fonte (topo) e resolução (base).
@@ -596,12 +702,99 @@ impl App {
                         if heart.clicked() {
                             favorites::toggle(&mut self.favorites, item);
                         }
+                        // Ações rápidas no hover: barra em pílula sobre a
+                        // base da imagem (favoritar, baixar, abrir). O
+                        // `rect_contains_pointer` não pisca quando o mouse
+                        // passa por cima dos próprios botões da barra.
+                        if ui.rect_contains_pointer(rect) {
+                            let bar_w = 132.0;
+                            let bar_rect = egui::Rect::from_min_size(
+                                egui::pos2(rect.center().x - bar_w / 2.0, rect.max.y - 48.0),
+                                egui::vec2(bar_w, 36.0),
+                            );
+                            ui.painter().rect_filled(
+                                bar_rect,
+                                egui::Rounding::same(18.0),
+                                egui::Color32::from_black_alpha(190),
+                            );
+                            let slot = |dx: f32| {
+                                egui::Rect::from_min_size(
+                                    egui::pos2(bar_rect.min.x + 4.0 + dx, bar_rect.min.y + 2.0),
+                                    egui::vec2(32.0, 32.0),
+                                )
+                            };
+                            let fav2 = favorites::is_favorite(&self.favorites, item);
+                            let b_fav = ui.put(
+                                slot(0.0),
+                                egui::Button::new(
+                                    egui::RichText::new(if fav2 { "♥" } else { "♡" })
+                                        .size(15.0)
+                                        .color(if fav2 {
+                                            theme::ERROR
+                                        } else {
+                                            theme::TEXT
+                                        }),
+                                )
+                                .fill(egui::Color32::TRANSPARENT)
+                                .rounding(egui::Rounding::same(16.0)),
+                            );
+                            if b_fav.clicked() {
+                                favorites::toggle(&mut self.favorites, item);
+                            }
+                            let b_dl = ui.put(
+                                slot(44.0),
+                                egui::Button::new(
+                                    egui::RichText::new("⬇").size(15.0).color(theme::TEXT),
+                                )
+                                .fill(theme::ACCENT)
+                                .rounding(egui::Rounding::same(16.0)),
+                            );
+                            if b_dl.clicked() {
+                                self.run_job(item.clone(), false);
+                            }
+                            let b_open = ui.put(
+                                slot(88.0),
+                                egui::Button::new(
+                                    egui::RichText::new("↗").size(15.0).color(theme::TEXT),
+                                )
+                                .fill(egui::Color32::TRANSPARENT)
+                                .rounding(egui::Rounding::same(16.0)),
+                            );
+                            if b_open.clicked() {
+                                self.selected = Some(item.clone());
+                                self.show_detail = true;
+                                self.show_apply = false;
+                                self.request_full(item);
+                            }
+                        }
                     }
                     None => {
                         self.request_thumb(&item.thumb_url);
                         theme::loading_rect(ui, egui::vec2(img_w, img_h));
                     }
                 }
+                // Título + qualidade abaixo da imagem, como no mockup.
+                ui.add_space(6.0);
+                let title = item.display_title();
+                let title: String = if title.chars().count() > 34 {
+                    format!("{}…", title.chars().take(33).collect::<String>())
+                } else {
+                    title
+                };
+                ui.label(egui::RichText::new(title).size(14.0).strong());
+                let covers = quality::covers(item, &self.device);
+                let quality = if item.width == 0 {
+                    item.resolution()
+                } else if covers {
+                    format!("{} • cobre sua tela", item.resolution())
+                } else {
+                    format!("{} • abaixo da sua tela", item.resolution())
+                };
+                ui.label(
+                    egui::RichText::new(quality)
+                        .small()
+                        .color(theme::MUTED),
+                );
             });
         });
         // Hover no card: borda violeta de 1,5 px; o selecionado já tem
@@ -609,7 +802,7 @@ impl App {
         if !selected && inner.response.hovered() {
             ui.painter().rect_stroke(
                 inner.response.rect,
-                egui::Rounding::same(14.0),
+                egui::Rounding::same(20.0),
                 egui::Stroke::new(1.5_f32, theme::ACCENT),
             );
         }
@@ -618,7 +811,7 @@ impl App {
     /// Grade de cards com estados de carregamento, vazio e erro.
     /// `bottom_reserve` é a altura reservada abaixo da grade para o
     /// botão "Aplicar como papel de parede" (Explorar/Favoritos); 0
-    /// quando não há botão abaixo (Reddit).
+    /// quando não há botão abaixo (Coleções/Downloads).
     fn show_grid(
         &mut self,
         ui: &mut egui::Ui,
@@ -643,12 +836,14 @@ impl App {
                 );
             });
             let avail = ui.available_width();
+            let cols = Self::grid_cols(avail);
             let gap = 16.0;
             // Cards com largura máxima: numa janela larga eles ficavam
             // altos demais e a primeira fileira (com o selo da resolução)
             // não cabia na tela — ver print 2026-11-17.
-            let card_w = ((avail - gap) / 2.0).floor().min(520.0).max(200.0);
-            let row_pad = ((avail - (card_w * 2.0 + gap)) / 2.0).max(0.0);
+            let card_w = ((avail - gap * (cols - 1) as f32) / cols as f32)
+                .min(520.0)
+                .max(200.0);
             let img_w = card_w - 20.0;
             let img_h = img_w * 9.0 / 16.0;
             ui.add_space(12.0);
@@ -656,10 +851,7 @@ impl App {
             egui::ScrollArea::vertical().max_height(max_h).show(ui, |ui| {
                 for _ in 0..2 {
                     ui.horizontal(|ui| {
-                        if row_pad > 0.0 {
-                            ui.add_space(row_pad);
-                        }
-                        for j in 0..2 {
+                        for j in 0..cols {
                             if j > 0 {
                                 ui.add_space(gap);
                             }
@@ -697,23 +889,22 @@ impl App {
         }
 
         let avail = ui.available_width();
+        let cols = Self::grid_cols(avail);
         let gap = 16.0;
         // Cards com largura máxima (ver comentário no estado de
         // carregamento): sem o teto, a primeira fileira não cabia na
         // tela e o selo da resolução ficava escondido abaixo da dobra.
-        let card_w = ((avail - gap) / 2.0).floor().min(520.0).max(200.0);
-        let row_pad = ((avail - (card_w * 2.0 + gap)) / 2.0).max(0.0);
+        let card_w = ((avail - gap * (cols - 1) as f32) / cols as f32)
+            .min(520.0)
+            .max(200.0);
         let img_w = card_w - 20.0;
         let img_h = img_w * 9.0 / 16.0;
         // A grade não ocupa a altura toda: reserva espaço para o botão
-        // "Aplicar como papel de parede" abaixo dela (Explorar/Favoritos).
+        // "Aplicar como papel de parede" abaixo dela (Início/Favoritos).
         let max_h = (ui.available_height() - bottom_reserve).max(120.0);
         egui::ScrollArea::vertical().max_height(max_h).show(ui, |ui| {
-            for chunk in items.chunks(2) {
+            for chunk in items.chunks(cols) {
                 ui.horizontal(|ui| {
-                    if row_pad > 0.0 {
-                        ui.add_space(row_pad);
-                    }
                     for (j, item) in chunk.iter().enumerate() {
                         if j > 0 {
                             ui.add_space(gap);
@@ -726,10 +917,11 @@ impl App {
         });
     }
 
-    /// Botão grande "Aplicar como papel de parede" no fim da aba
-    /// (Explorar e Favoritos, igual ao mockup): aplica o item
-    /// selecionado, ou o primeiro da grade quando nada está
-    /// selecionado; desabilitado com a grade vazia.
+    /// Botão grande "Aplicar como papel de parede" no fim da tela
+    /// (Início e Favoritos, igual ao mockup). Não aplica direto: abre a
+    /// janela de detalhe com o painel de aplicar (monitor, ajuste,
+    /// prévia e confirmação). Aplica o item selecionado, ou o primeiro
+    /// da grade quando nada está selecionado; desabilitado com a grade vazia.
     fn show_apply_bar(&mut self, ui: &mut egui::Ui, items: &[WallpaperItem]) {
         ui.add_space(8.0);
         let target = self
@@ -741,7 +933,7 @@ impl App {
             let btn = ui.add_enabled(
                 target.is_some(),
                 egui::Button::new(
-                    egui::RichText::new("🖼  Aplicar como papel de parede")
+                    egui::RichText::new("🖼  Aplicar como papel de parede…")
                         .size(17.0)
                         .strong()
                         .color(theme::TEXT),
@@ -752,60 +944,88 @@ impl App {
             );
             if btn.clicked() {
                 if let Some(item) = target {
-                    self.run_job(item, true);
+                    self.selected = Some(item.clone());
+                    self.show_detail = true;
+                    self.show_apply = true;
+                    self.request_full(&item);
                 }
             }
         });
     }
 
-    fn show_browse(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(4.0);
+    /// Início: título grande, busca em pílula + filtro de fonte no topo
+    /// da área central, pílulas de estilo e a grade de wallpapers.
+    fn show_home(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new("Descubra papéis de parede")
+                .size(26.0)
+                .strong(),
+        );
+        ui.label(
+            egui::RichText::new("Encontre e baixe wallpapers em alta resolução para seu desktop")
+                .color(theme::MUTED),
+        );
+        ui.add_space(12.0);
         ui.horizontal(|ui| {
+            let search_w = (ui.available_width() * 0.45).min(520.0).max(220.0);
+            let resp = ui
+                .scope(|ui| {
+                    // Pílula: cantos bem arredondados no TextEdit.
+                    let style = ui.style_mut();
+                    style.visuals.widgets.inactive.rounding = egui::Rounding::same(20.0);
+                    style.visuals.widgets.hovered.rounding = egui::Rounding::same(20.0);
+                    style.visuals.widgets.active.rounding = egui::Rounding::same(20.0);
+                    ui.add_sized(
+                        egui::vec2(search_w, 40.0),
+                        egui::TextEdit::singleline(&mut self.search_text)
+                            .hint_text("🔍  Buscar wallpapers...")
+                            .font(egui::FontId::proportional(15.0)),
+                    )
+                })
+                .inner;
+            // Enter busca (o botão "Buscar" saiu, como no mockup).
+            if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                self.start_search();
+            }
+            if !self.search_text.is_empty() && ui.small_button("✕").clicked() {
+                self.search_text.clear();
+                self.start_search();
+            }
             ui.label(egui::RichText::new("Fonte:").strong());
             let current = match self.source_filter {
                 None => "Todas as fontes".to_string(),
                 Some(k) => k.label().to_string(),
             };
+            let mut filter_changed = false;
             egui::ComboBox::from_id_salt("source_filter")
                 .selected_text(current)
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.source_filter, None, "Todas as fontes");
+                    filter_changed |= ui
+                        .selectable_value(&mut self.source_filter, None, "Todas as fontes")
+                        .changed();
                     for kind in SourceKind::all() {
-                        ui.selectable_value(&mut self.source_filter, Some(*kind), kind.label());
+                        filter_changed |= ui
+                            .selectable_value(&mut self.source_filter, Some(*kind), kind.label())
+                            .changed();
                     }
                 });
-            if ui.button("⚙ Gerenciar fontes").clicked() {
-                self.tab = Tab::Settings;
+            if filter_changed {
+                self.start_search();
+            }
+            if ui.button("⚙ Fontes").clicked() {
+                self.tab = Tab::Explore;
             }
             if ui.button("↻ Recarregar").clicked() {
                 self.start_search();
             }
         });
-        ui.add_space(2.0);
+        ui.add_space(8.0);
         // Estilos como pílulas (mockup): a selecionada com fundo violeta,
         // as outras só com contorno escuro.
         ui.horizontal_wrapped(|ui| {
             for style in Style::all() {
-                let selected = self.style == *style;
-                let mut chip_text = egui::RichText::new(style.label())
-                    .size(13.0)
-                    .color(if selected { theme::TEXT } else { theme::MUTED });
-                if selected {
-                    chip_text = chip_text.strong();
-                }
-                let chip = egui::Button::new(chip_text)
-                .fill(if selected {
-                    theme::ACCENT
-                } else {
-                    egui::Color32::TRANSPARENT
-                })
-                .stroke(egui::Stroke::new(
-                    1.0_f32,
-                    if selected { theme::ACCENT } else { theme::BORDER },
-                ))
-                .rounding(egui::Rounding::same(16.0))
-                .min_size(egui::vec2(0.0, 28.0));
-                if ui.add(chip).clicked() {
+                if theme::chip(ui, style.label(), self.style == *style).clicked() {
                     self.style = *style;
                     self.start_search();
                 }
@@ -826,17 +1046,13 @@ impl App {
         self.show_apply_bar(ui, &items);
     }
 
-    /// Cartões de fontes (antes era a aba "Fontes", agora é uma seção
-    /// de Configurações — a navegação ficou com 4 abas).
+    /// Cartões das três fontes (usado em Explorar e em Configurações):
+    /// liga/desliga, o que cada uma precisa e o botão para buscar só nela.
     fn show_sources_section(&mut self, ui: &mut egui::Ui) {
-        ui.label("Wallhaven, Reddit, Openverse e Bing funcionam sem chave. Unsplash e Pexels precisam de API key (grátis) — configure na seção abaixo. A NASA funciona com a DEMO_KEY, mas a chave própria é recomendada.");
+        ui.label("Wallhaven e Bing funcionam sem chave. A NASA funciona com a DEMO_KEY (limitada) — crie a sua grátis em api.nasa.gov para não bater no limite de 30 requisições/hora.");
         ui.add_space(8.0);
-        let descriptions: [(SourceKind, &str, &str); 7] = [
-            (SourceKind::Wallhaven, "API pública, sem chave.", "wallhaven.cc/api/v1/search"),
-            (SourceKind::Reddit, "JSON público dos subreddits, sem login.", "reddit.com/r/<sub>/hot.json"),
-            (SourceKind::Openverse, "Imagens com licença aberta, sem chave.", "api.openverse.org/v1/images/"),
-            (SourceKind::Unsplash, "Precisa de Access Key (grátis em unsplash.com/developers).", "api.unsplash.com"),
-            (SourceKind::Pexels, "Precisa de API key (grátis em pexels.com/api).", "api.pexels.com"),
+        let descriptions: [(SourceKind, &str, &str); 3] = [
+            (SourceKind::Wallhaven, "API pública, sem chave. Milhares de wallpapers enviados pela comunidade.", "wallhaven.cc/api/v1/search"),
             (SourceKind::Bing, "Imagem do dia do Bing, sem chave (últimos 8 dias).", "bing.com/HPImageArchive.aspx"),
             (SourceKind::Nasa, "Foto astronômica do dia (APOD). DEMO_KEY por padrão; chave própria recomendada.", "api.nasa.gov/planetary/apod"),
         ];
@@ -849,19 +1065,16 @@ impl App {
                         self.settings.set_source_enabled(kind, enabled);
                         self.settings.save();
                     }
-                    if kind.needs_key() {
-                        let has_key = match kind {
-                            SourceKind::Unsplash => !self.settings.unsplash_key.trim().is_empty(),
-                            _ => !self.settings.pexels_key.trim().is_empty(),
-                        };
-                        if has_key {
+                    if kind == SourceKind::Nasa {
+                        let key = self.settings.nasa_api_key.trim();
+                        if key.is_empty() || key == "DEMO_KEY" {
                             ui.label(
-                                egui::RichText::new("✓ chave configurada").color(theme::SUCCESS),
+                                egui::RichText::new("DEMO_KEY (limitada)").color(theme::WARN),
                             );
                         } else {
                             ui.label(
-                                egui::RichText::new("⚠ sem API key — fonte desabilitada até configurar")
-                                    .color(theme::WARN),
+                                egui::RichText::new("✓ chave própria configurada")
+                                    .color(theme::SUCCESS),
                             );
                         }
                     } else {
@@ -879,112 +1092,12 @@ impl App {
                 ui.add_space(4.0);
                 if ui.small_button(format!("Buscar só em {}", kind.label())).clicked() {
                     self.source_filter = Some(kind);
-                    self.tab = Tab::Browse;
+                    self.tab = Tab::Home;
                     self.start_search();
                 }
             });
             ui.add_space(8.0);
         }
-    }
-
-    fn show_reddit(&mut self, ui: &mut egui::Ui) {
-        ui.add_space(8.0);
-        theme::heading(ui, "Wallpapers do Reddit");
-        theme::muted(
-            ui,
-            "Posts só com imagem (jpg/png/webp) de subreddits de wallpapers. Clique num post para ver a prévia em alta e aplicar.",
-        );
-        ui.add_space(8.0);
-
-        ui.horizontal(|ui| {
-            ui.label(egui::RichText::new("Subreddit:").strong());
-            egui::ComboBox::from_id_salt("reddit_sub")
-                .selected_text(format!("r/{}", self.reddit_sub))
-                .show_ui(ui, |ui| {
-                    for sub in self.settings.subreddits.clone() {
-                        ui.selectable_value(&mut self.reddit_sub, sub.clone(), format!("r/{sub}"));
-                    }
-                });
-            ui.label(egui::RichText::new("Ordem:").strong());
-            for sort in RedditSort::all() {
-                if ui
-                    .selectable_label(self.reddit_sort == *sort, sort.label())
-                    .clicked()
-                {
-                    self.reddit_sort = *sort;
-                    self.start_reddit_search();
-                }
-            }
-        });
-        ui.horizontal(|ui| {
-            ui.label("Buscar no subreddit:");
-            let resp = ui.add(
-                egui::TextEdit::singleline(&mut self.reddit_query)
-                    .hint_text("termo (opcional)")
-                    .desired_width(220.0),
-            );
-            if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
-                || ui.button("Buscar").clicked()
-            {
-                self.start_reddit_search();
-            }
-        });
-
-        ui.add_space(4.0);
-        ui.label(egui::RichText::new("Meus subreddits:").strong());
-        ui.horizontal_wrapped(|ui| {
-            for sub in self.settings.subreddits.clone() {
-                if ui
-                    .selectable_label(self.reddit_sub == sub, format!("r/{sub}"))
-                    .clicked()
-                {
-                    self.reddit_sub = sub.clone();
-                    self.start_reddit_search();
-                }
-                if ui.small_button("✕").clicked() {
-                    self.settings.subreddits.retain(|s| s != &sub);
-                    if self.reddit_sub == sub {
-                        self.reddit_sub = self
-                            .settings
-                            .subreddits
-                            .first()
-                            .cloned()
-                            .unwrap_or_else(|| "wallpapers".into());
-                    }
-                    self.settings.save();
-                }
-            }
-        });
-        ui.horizontal(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut self.new_subreddit)
-                    .hint_text("novo subreddit (sem r/)")
-                    .desired_width(220.0),
-            );
-            if theme::primary_button(ui, "＋ Adicionar subreddit").clicked() {
-                let name = self.new_subreddit.trim().trim_start_matches("r/").to_string();
-                if !name.is_empty() && !self.settings.subreddits.contains(&name) {
-                    self.settings.subreddits.push(name.clone());
-                    self.new_subreddit.clear();
-                    self.settings.save();
-                    self.reddit_sub = name;
-                    self.start_reddit_search();
-                }
-            }
-        });
-
-        ui.add_space(6.0);
-        ui.separator();
-        let items = self.items.clone();
-        self.show_grid(
-            ui,
-            items,
-            "🤖",
-            "Nenhum post com imagem por aqui",
-            "Tente outro subreddit, outra ordem ou outro termo de busca.",
-            RetryKind::Reddit,
-            0.0,
-        );
     }
 
     fn show_favorites(&mut self, ui: &mut egui::Ui) {
@@ -1013,6 +1126,211 @@ impl App {
         self.show_apply_bar(ui, &items);
     }
 
+    /// Explorar: busca grande + cartões das três fontes. Buscar aqui
+    /// joga para o Início com os resultados.
+    fn show_explore(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(8.0);
+        theme::heading(ui, "Explorar");
+        theme::muted(
+            ui,
+            "Busque em todas as fontes ou explore uma fonte de cada vez. Só Wallhaven, Bing do dia e NASA APOD — sem chaves obrigatórias.",
+        );
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            let resp = ui.add_sized(
+                egui::vec2(420.0, 38.0),
+                egui::TextEdit::singleline(&mut self.search_text)
+                    .hint_text("🔍  Buscar wallpapers..."),
+            );
+            if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+                || ui.button("Buscar").clicked()
+            {
+                self.tab = Tab::Home;
+                self.start_search();
+            }
+        });
+        ui.add_space(8.0);
+        ui.separator();
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            self.show_sources_section(ui);
+        });
+    }
+
+    /// Coleções: quatro coleções prontas (atalhos de busca que caem no
+    /// Início) + os favoritos agrupados por fonte, com filtro por chips.
+    fn show_collections(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(8.0);
+        theme::heading(ui, "Coleções");
+        theme::muted(
+            ui,
+            "Coleções prontas para explorar e as suas, agrupadas por fonte a partir dos favoritos.",
+        );
+        ui.add_space(8.0);
+        ui.label(egui::RichText::new("Coleções prontas").size(16.0).strong());
+        ui.add_space(6.0);
+        let ready: [(&str, &str, &str, Style); 4] = [
+            (
+                "Noite chuvosa",
+                "Ruas molhadas, neon e chuva — clima de cidade à noite.",
+                "rainy night city neon",
+                Style::City,
+            ),
+            (
+                "Paisagens do Brasil",
+                "Natureza brasileira: serras, mar e mata.",
+                "Brazil landscape nature",
+                Style::Nature,
+            ),
+            (
+                "Minimalismo geométrico",
+                "Formas simples, poucas cores, muito respiro.",
+                "minimal geometric shapes",
+                Style::Minimal,
+            ),
+            (
+                "Fotos espaciais",
+                "Galáxias, nebulosas e estrelas da NASA e do Wallhaven.",
+                "space galaxy stars",
+                Style::Space,
+            ),
+        ];
+        ui.horizontal_wrapped(|ui| {
+            for (name, desc, query, style) in ready {
+                theme::card_frame().show(ui, |ui| {
+                    ui.set_width(240.0);
+                    ui.label(egui::RichText::new(name).size(15.0).strong());
+                    ui.label(egui::RichText::new(desc).small().color(theme::MUTED));
+                    ui.add_space(6.0);
+                    if theme::primary_button(ui, "Explorar coleção").clicked() {
+                        self.search_text = query.to_string();
+                        self.style = style;
+                        self.source_filter = None;
+                        self.tab = Tab::Home;
+                        self.start_search();
+                    }
+                });
+                ui.add_space(12.0);
+            }
+        });
+        ui.add_space(12.0);
+        ui.separator();
+        ui.add_space(8.0);
+        ui.label(
+            egui::RichText::new("Suas coleções por fonte")
+                .size(16.0)
+                .strong(),
+        );
+        theme::muted(ui, "Favoritos agrupados pela fonte de origem.");
+        ui.add_space(6.0);
+        ui.horizontal_wrapped(|ui| {
+            if theme::chip(ui, "Todas", self.collection_source.is_none()).clicked() {
+                self.collection_source = None;
+            }
+            for kind in SourceKind::all() {
+                let count = self
+                    .favorites
+                    .iter()
+                    .filter(|f| f.source == *kind)
+                    .count();
+                let label = format!("{} ({count})", kind.label());
+                if theme::chip(ui, &label, self.collection_source == Some(*kind)).clicked() {
+                    self.collection_source = Some(*kind);
+                }
+            }
+        });
+        ui.add_space(8.0);
+        let items: Vec<WallpaperItem> = self
+            .favorites
+            .iter()
+            .filter(|f| match self.collection_source {
+                None => true,
+                Some(k) => f.source == k,
+            })
+            .cloned()
+            .collect();
+        self.show_grid(
+            ui,
+            items,
+            "♥",
+            "Nada por aqui ainda",
+            "Favorite wallpapers dessa fonte para montar esta coleção.",
+            RetryKind::None,
+            0.0,
+        );
+    }
+
+    /// Downloads: arquivos de imagem já baixados na pasta configurada,
+    /// mais recentes primeiro, com botão para aplicar cada um.
+    fn show_downloads(&mut self, ui: &mut egui::Ui) {
+        ui.add_space(8.0);
+        theme::heading(ui, "Downloads");
+        theme::muted(
+            ui,
+            &format!("Wallpapers baixados em {}.", self.settings.download_dir),
+        );
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            if ui.button("↻ Recarregar lista").clicked() {
+                self.scan_downloads();
+            }
+            if ui.button("📂 Abrir pasta").clicked() {
+                self.open_download_dir();
+            }
+            ui.label(
+                egui::RichText::new(format!("{} arquivo(s)", self.download_files.len()))
+                    .small()
+                    .color(theme::MUTED),
+            );
+        });
+        ui.add_space(6.0);
+        ui.separator();
+        if self.download_files.is_empty() {
+            theme::empty_state(
+                ui,
+                "⬇",
+                "Nada baixado ainda",
+                "Baixe um wallpaper no Início ou nos Favoritos para vê-lo aqui.",
+            );
+            return;
+        }
+        let files = self.download_files.clone();
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            for (path, size, _modified) in &files {
+                theme::card_frame().show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        let name = path
+                            .file_name()
+                            .map(|n| n.to_string_lossy().to_string())
+                            .unwrap_or_else(|| "arquivo".to_string());
+                        let name = if name.chars().count() > 48 {
+                            format!("{}…", name.chars().take(47).collect::<String>())
+                        } else {
+                            name
+                        };
+                        ui.label(egui::RichText::new(name).strong());
+                        ui.label(
+                            egui::RichText::new(format_size(*size))
+                                .small()
+                                .color(theme::MUTED),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.button("🖼 Aplicar").clicked() {
+                                self.apply_downloaded(path);
+                            }
+                        });
+                    });
+                    ui.label(
+                        egui::RichText::new(path.display().to_string())
+                            .small()
+                            .color(theme::MUTED),
+                    );
+                });
+                ui.add_space(8.0);
+            }
+        });
+    }
+
     fn show_settings(&mut self, ui: &mut egui::Ui) {
         ui.add_space(8.0);
         ui.horizontal(|ui| {
@@ -1034,9 +1352,9 @@ impl App {
                     theme::toggle(ui, &mut self.settings.oled_pure, "OLED puro (fundo #000000)");
                     ui.label(
                         egui::RichText::new(if self.settings.oled_pure {
-                            "Ativo: fundo #000000, cards #161616, acento #7C5CFF."
+                            "Ativo: fundo #000000, cards #16161C, acento #7C5CFF."
                         } else {
-                            "Desligado: fundo dark #121212, cards #161616, acento #7C5CFF."
+                            "Desligado: fundo escuro #0B0B0F, cards #16161C, acento #7C5CFF."
                         })
                         .small()
                         .color(theme::MUTED),
@@ -1071,38 +1389,38 @@ impl App {
 
             theme::section_card(
                 ui,
-                "API keys",
-                "Opcional — sem chave a fonte fica desabilitada. O app nunca inventa uma chave.",
+                "NASA APOD",
+                "Foto astronômica do dia. Sem chave própria, o app usa a DEMO_KEY (limitada a 30 requisições/hora).",
                 |ui| {
                     ui.horizontal(|ui| {
-                        ui.label("Unsplash Access Key:");
+                        ui.label("Chave da API da NASA:");
                         ui.add(
-                            egui::TextEdit::singleline(&mut self.settings.unsplash_key)
-                                .hint_text("Cole sua Access Key da Unsplash…")
+                            egui::TextEdit::singleline(&mut self.settings.nasa_api_key)
+                                .hint_text("DEMO_KEY")
                                 .password(true)
                                 .desired_width(320.0),
                         );
                     });
                     ui.label(
-                        egui::RichText::new("Crie grátis em unsplash.com/developers")
+                        egui::RichText::new("Como obter a sua (grátis): acesse api.nasa.gov, clique em \"Generate API Key\", preencha nome e e-mail e cole a chave aqui. Não precisa de cartão.")
                             .small()
                             .color(theme::MUTED),
                     );
-                    ui.add_space(6.0);
-                    ui.horizontal(|ui| {
-                        ui.label("Pexels API Key:");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.settings.pexels_key)
-                                .hint_text("Cole sua API key da Pexels…")
-                                .password(true)
-                                .desired_width(320.0),
+                    if self.settings.nasa_api_key.trim().is_empty()
+                        || self.settings.nasa_api_key.trim() == "DEMO_KEY"
+                    {
+                        ui.label(
+                            egui::RichText::new("Usando DEMO_KEY (limitada). Com a sua chave, o limite some.")
+                                .small()
+                                .color(theme::WARN),
                         );
-                    });
-                    ui.label(
-                        egui::RichText::new("Crie grátis em pexels.com/api")
-                            .small()
-                            .color(theme::MUTED),
-                    );
+                    } else {
+                        ui.label(
+                            egui::RichText::new("✓ Chave própria configurada.")
+                                .small()
+                                .color(theme::SUCCESS),
+                        );
+                    }
                 },
             );
 
@@ -1146,23 +1464,11 @@ impl App {
                         .color(theme::MUTED),
                     );
                     ui.add_space(4.0);
-                    ui.horizontal(|ui| {
-                        ui.label("Chave da NASA:");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.settings.nasa_api_key)
-                                .hint_text("DEMO_KEY (limitada) — crie a sua em api.nasa.gov")
-                                .desired_width(320.0),
-                        );
-                    });
-                    if self.settings.nasa_api_key.trim().is_empty()
-                        || self.settings.nasa_api_key.trim() == "DEMO_KEY"
-                    {
-                        ui.label(
-                            egui::RichText::new("Usando DEMO_KEY (limitada a 30 requisições/hora). Crie a sua grátis em api.nasa.gov — é só um cadastro, sem cartão.")
-                                .small()
-                                .color(theme::WARN),
-                        );
-                    }
+                    ui.label(
+                        egui::RichText::new("A chave da API da NASA fica na seção \"NASA APOD\" acima (DEMO_KEY por padrão).")
+                            .small()
+                            .color(theme::MUTED),
+                    );
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
                         let busy = self.daily_busy;
@@ -1330,40 +1636,6 @@ impl App {
 
             theme::section_card(
                 ui,
-                "Subreddits",
-                "Lista usada na aba Reddit. Remova com ✕ ou adicione um novo.",
-                |ui| {
-                    let subs = self.settings.subreddits.clone();
-                    for sub in subs {
-                        ui.horizontal(|ui| {
-                            ui.label(format!("r/{sub}"));
-                            if ui.small_button("✕ Remover").clicked() {
-                                self.settings.subreddits.retain(|s| s != &sub);
-                                self.settings.save();
-                            }
-                        });
-                    }
-                    ui.add_space(4.0);
-                    ui.horizontal(|ui| {
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.new_subreddit)
-                                .hint_text("novo subreddit (sem r/)")
-                                .desired_width(220.0),
-                        );
-                        if ui.button("＋ Adicionar").clicked() {
-                            let name = self.new_subreddit.trim().trim_start_matches("r/").to_string();
-                            if !name.is_empty() && !self.settings.subreddits.contains(&name) {
-                                self.settings.subreddits.push(name);
-                                self.new_subreddit.clear();
-                                self.settings.save();
-                            }
-                        }
-                    });
-                },
-            );
-
-            theme::section_card(
-                ui,
                 "Sobre e log",
                 "Ambiente detectado e registro das últimas ações do app.",
                 |ui| {
@@ -1392,121 +1664,396 @@ impl App {
         });
     }
 
+    /// Janela de detalhe (mockup): imagem grande à esquerda, painel de
+    /// metadados à direita (autor, tags, resolução, fonte, licença,
+    /// relacionados) e os botões grandes Aplicar, Baixar e Favoritar.
+    /// Atalhos: F favorita, D baixa, A abre o painel de aplicar, ← →
+    /// navegam na grade, Esc fecha (ou cancela o painel de aplicar).
+    /// O botão Aplicar abre o painel com monitor, ajuste, prévia e
+    /// confirmação — nada é aplicado sem confirmar.
     fn show_detail_window(&mut self, ctx: &egui::Context) {
         let Some(item) = self.selected.clone() else {
             return;
         };
+        // ---- atalhos de teclado (só quando nenhum campo de texto quer o teclado) ----
+        if self.show_detail && !ctx.wants_keyboard_input() {
+            let (mut do_fav, mut do_dl, mut do_apply, mut do_prev, mut do_next, mut do_close) =
+                (false, false, false, false, false, false);
+            ctx.input(|i| {
+                if i.key_pressed(egui::Key::F) {
+                    do_fav = true;
+                }
+                if i.key_pressed(egui::Key::D) {
+                    do_dl = true;
+                }
+                if i.key_pressed(egui::Key::A) {
+                    do_apply = true;
+                }
+                if i.key_pressed(egui::Key::ArrowLeft) {
+                    do_prev = true;
+                }
+                if i.key_pressed(egui::Key::ArrowRight) {
+                    do_next = true;
+                }
+                if i.key_pressed(egui::Key::Escape) {
+                    do_close = true;
+                }
+            });
+            if do_fav {
+                favorites::toggle(&mut self.favorites, &item);
+            }
+            if do_dl {
+                self.run_job(item.clone(), false);
+            }
+            if do_apply {
+                self.show_apply = true;
+            }
+            if do_prev {
+                self.detail_step(-1);
+            }
+            if do_next {
+                self.detail_step(1);
+            }
+            if do_close {
+                if self.show_apply {
+                    self.show_apply = false;
+                } else {
+                    self.show_detail = false;
+                    self.selected = None;
+                }
+            }
+            if !self.show_detail {
+                return;
+            }
+        }
+        // ---- texturas e relacionados (antes da janela, para não pedir
+        // ---- empréstimo de `self` dentro do fechamento da janela) ----
+        let full_key = format!("full:{}", item.id);
+        let full_tex = self.textures.get(&full_key).cloned();
+        let thumb_tex = self.textures.get(&item.thumb_url).cloned();
+        if full_tex.is_none() {
+            self.request_full(&item);
+        }
+        let related: Vec<WallpaperItem> = self
+            .detail_list()
+            .into_iter()
+            .filter(|i| i.source == item.source && i.id != item.id)
+            .take(5)
+            .collect();
+        let related_tex: Vec<Option<egui::TextureHandle>> = related
+            .iter()
+            .map(|r| self.textures.get(&r.thumb_url).cloned())
+            .collect();
+        for r in &related {
+            self.request_thumb(&r.thumb_url);
+        }
+
         let mut open = self.show_detail;
-        egui::Window::new(format!("{} — {}", item.source_label, item.display_title()))
+        egui::Window::new(item.display_title())
             .open(&mut open)
             .collapsible(false)
             .resizable(true)
-            .default_size([780.0, 720.0])
+            .default_size([1120.0, 740.0])
             .anchor(egui::Align2::CENTER_CENTER, egui::vec2(0.0, 0.0))
             .show(ctx, |ui| {
-                ui.add_space(4.0);
-                ui.label(
-                    egui::RichText::new(item.display_title())
-                        .size(20.0)
-                        .strong(),
-                );
-                let author = if item.author.trim().is_empty() {
-                    "Autor desconhecido".to_string()
-                } else {
-                    item.author.clone()
-                };
-                ui.label(
-                    egui::RichText::new(format!("{} • {}", item.source_label, author))
-                        .small()
-                        .color(theme::MUTED),
-                );
-                ui.add_space(8.0);
-
-                let full_key = format!("full:{}", item.id);
-                match self.textures.get(&full_key).cloned() {
-                    Some(tex) => {
-                        ui.add(egui::Image::new(&tex).max_size(egui::vec2(720.0, 420.0)));
-                    }
-                    None => {
-                        self.request_full(&item);
-                        // Sem miniatura ainda: skeleton animado no mesmo
-                        // formato da prévia. Com miniatura, mostra ela
-                        // (já carregada) + o aviso de que a imagem em
-                        // alta qualidade está a caminho.
-                        if let Some(thumb) = self.textures.get(&item.thumb_url).cloned() {
-                            ui.add(egui::Image::new(&thumb).max_size(egui::vec2(720.0, 420.0)));
-                            ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    // ---- esquerda: imagem grande ----
+                    let total_w = ui.available_width();
+                    let left_w = (total_w - 316.0).max(320.0);
+                    ui.vertical(|ui| {
+                        ui.set_width(left_w);
+                        ui.label(
+                            egui::RichText::new(item.display_title())
+                                .size(20.0)
+                                .strong(),
+                        );
+                        let author = if item.author.trim().is_empty() {
+                            "Autor desconhecido".to_string()
+                        } else {
+                            item.author.clone()
+                        };
+                        ui.label(
+                            egui::RichText::new(format!("{} • {}", item.source_label, author))
+                                .small()
+                                .color(theme::MUTED),
+                        );
+                        ui.add_space(8.0);
+                        match &full_tex {
+                            Some(tex) => {
+                                ui.add(
+                                    egui::Image::new(tex)
+                                        .max_size(egui::vec2(left_w, 560.0))
+                                        .rounding(egui::Rounding::same(16.0)),
+                                );
+                            }
+                            None => {
+                                if let Some(thumb) = &thumb_tex {
+                                    ui.add(
+                                        egui::Image::new(thumb)
+                                            .max_size(egui::vec2(left_w, 560.0))
+                                            .rounding(egui::Rounding::same(16.0)),
+                                    );
+                                    ui.add_space(6.0);
+                                    ui.label(
+                                        egui::RichText::new("Carregando prévia em alta qualidade…")
+                                            .small()
+                                            .color(theme::MUTED),
+                                    );
+                                } else {
+                                    theme::loading_rect(ui, egui::vec2(left_w, 420.0));
+                                }
+                            }
+                        }
+                        ui.add_space(10.0);
+                        let covers = quality::covers(&item, &self.device);
+                        ui.horizontal(|ui| {
                             ui.label(
-                                egui::RichText::new("Carregando prévia em alta qualidade…")
+                                egui::RichText::new(format!("{} × {}", item.width, item.height))
+                                    .size(16.0)
+                                    .strong(),
+                            );
+                            let (badge, color) = if item.width == 0 {
+                                ("Qualidade original", theme::MUTED)
+                            } else if covers {
+                                ("✓ cobre sua tela", theme::SUCCESS)
+                            } else {
+                                ("Abaixo da sua tela — será esticada", theme::WARN)
+                            };
+                            ui.label(egui::RichText::new(badge).small().color(color));
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                ui.label(
+                                    egui::RichText::new(format!("Sua tela: {}", self.device.label()))
+                                        .small()
+                                        .color(theme::MUTED),
+                                );
+                            });
+                        });
+                        ui.hyperlink_to("Ver página de origem ↗", &item.page_url);
+                    });
+                    ui.add_space(12.0);
+                    ui.separator();
+                    ui.add_space(12.0);
+                    // ---- direita: metadados + ações ----
+                    ui.vertical(|ui| {
+                        ui.set_width(300.0);
+                        ui.label(
+                            egui::RichText::new("DETALHES DO PAPEL DE PAREDE")
+                                .small()
+                                .color(theme::MUTED),
+                        );
+                        ui.add_space(4.0);
+                        ui.label(
+                            egui::RichText::new(item.display_title())
+                                .size(18.0)
+                                .strong(),
+                        );
+                        let author = if item.author.trim().is_empty() {
+                            "Autor desconhecido".to_string()
+                        } else {
+                            item.author.clone()
+                        };
+                        ui.label(
+                            egui::RichText::new(format!("por {author} • {}", item.source_label))
+                                .small()
+                                .color(theme::MUTED),
+                        );
+                        ui.add_space(8.0);
+                        if !item.tags.is_empty() {
+                            ui.label(egui::RichText::new("TAGS").small().color(theme::MUTED));
+                            ui.horizontal_wrapped(|ui| {
+                                for tag in &item.tags {
+                                    theme::chip(ui, tag, false);
+                                }
+                            });
+                            ui.add_space(4.0);
+                        }
+                        ui.label(egui::RichText::new("RESOLUÇÃO").small().color(theme::MUTED));
+                        ui.label(
+                            egui::RichText::new(format!("{} × {}", item.width, item.height))
+                                .size(16.0)
+                                .strong(),
+                        );
+                        ui.add_space(6.0);
+                        ui.label(egui::RichText::new("LICENÇA").small().color(theme::MUTED));
+                        ui.label(
+                            egui::RichText::new(item.license_label())
+                                .small()
+                                .color(theme::MUTED),
+                        );
+                        if !related.is_empty() {
+                            ui.add_space(8.0);
+                            ui.label(
+                                egui::RichText::new("RELACIONADOS").small().color(theme::MUTED),
+                            );
+                            ui.add_space(4.0);
+                            ui.horizontal(|ui| {
+                                for (rel, tex) in related.iter().zip(related_tex.iter()) {
+                                    match tex {
+                                        Some(t) => {
+                                            let resp = ui.add_sized(
+                                                egui::vec2(64.0, 40.0),
+                                                egui::ImageButton::new(
+                                                    egui::Image::new(t)
+                                                        .fit_to_exact_size(egui::vec2(64.0, 40.0))
+                                                        .rounding(egui::Rounding::same(8.0)),
+                                                ),
+                                            );
+                                            if resp.clicked() {
+                                                self.selected = Some(rel.clone());
+                                                self.show_apply = false;
+                                                self.request_full(rel);
+                                            }
+                                        }
+                                        None => {
+                                            theme::loading_rect(ui, egui::vec2(64.0, 40.0));
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                        ui.add_space(12.0);
+                        // Botões grandes: Aplicar abre o painel de aplicar.
+                        let w = ui.available_width();
+                        if theme::primary_button_sized(
+                            ui,
+                            "🖼  Aplicar",
+                            egui::vec2(w, 46.0),
+                        )
+                        .clicked()
+                        {
+                            self.show_apply = true;
+                        }
+                        ui.add_space(8.0);
+                        ui.horizontal(|ui| {
+                            if ui.button("⬇ Baixar").clicked() {
+                                self.run_job(item.clone(), false);
+                            }
+                            let fav = favorites::is_favorite(&self.favorites, &item);
+                            if ui
+                                .button(if fav { "♥ Favorito" } else { "♡ Favoritar" })
+                                .clicked()
+                            {
+                                favorites::toggle(&mut self.favorites, &item);
+                            }
+                        });
+                        // ---- painel de aplicar: monitor, ajuste, prévia, confirmação ----
+                        if self.show_apply {
+                            ui.add_space(12.0);
+                            ui.separator();
+                            ui.add_space(8.0);
+                            ui.label(
+                                egui::RichText::new("Aplicar papel de parede")
+                                    .size(16.0)
+                                    .strong(),
+                            );
+                            ui.label(
+                                egui::RichText::new(format!(
+                                    "Monitor: tela principal ({}). O papel de parede é aplicado em todos os monitores — o app ainda não aplica por monitor.",
+                                    self.device.label()
+                                ))
+                                .small()
+                                .color(theme::MUTED),
+                            );
+                            ui.add_space(6.0);
+                            ui.label(egui::RichText::new("Ajuste:").strong());
+                            ui.horizontal_wrapped(|ui| {
+                                for fit in ApplyFit::all() {
+                                    if ui
+                                        .selectable_label(
+                                            self.settings.apply_fit == *fit,
+                                            fit.label(),
+                                        )
+                                        .clicked()
+                                    {
+                                        self.settings.apply_fit = *fit;
+                                        self.settings.save();
+                                    }
+                                }
+                            });
+                            ui.label(
+                                egui::RichText::new(self.settings.apply_fit.desc())
                                     .small()
                                     .color(theme::MUTED),
                             );
-                        } else {
-                            theme::loading_rect(ui, egui::vec2(720.0, 420.0));
+                            ui.add_space(6.0);
+                            ui.label(egui::RichText::new("Prévia:").strong());
+                            if let Some(tex) = full_tex.as_ref().or(thumb_tex.as_ref()) {
+                                let pw = 280.0;
+                                let ph = 157.0;
+                                match self.settings.apply_fit {
+                                    ApplyFit::Fill => {
+                                        ui.add(
+                                            egui::Image::new(tex)
+                                                .fit_to_exact_size(egui::vec2(pw, ph))
+                                                .rounding(egui::Rounding::same(12.0)),
+                                        );
+                                    }
+                                    ApplyFit::Fit => {
+                                        ui.add(
+                                            egui::Image::new(tex)
+                                                .max_size(egui::vec2(pw, ph))
+                                                .rounding(egui::Rounding::same(12.0)),
+                                        );
+                                    }
+                                    ApplyFit::Center => {
+                                        ui.centered_and_justified(|ui| {
+                                            ui.add(
+                                                egui::Image::new(tex)
+                                                    .max_size(egui::vec2(pw, ph))
+                                                    .rounding(egui::Rounding::same(12.0)),
+                                            );
+                                        });
+                                    }
+                                    ApplyFit::Span => {
+                                        ui.horizontal(|ui| {
+                                            ui.add(
+                                                egui::Image::new(tex)
+                                                    .fit_to_exact_size(egui::vec2(138.0, 78.0))
+                                                    .rounding(egui::Rounding::same(8.0)),
+                                            );
+                                            ui.add(
+                                                egui::Image::new(tex)
+                                                    .fit_to_exact_size(egui::vec2(138.0, 78.0))
+                                                    .rounding(egui::Rounding::same(8.0)),
+                                            );
+                                        });
+                                    }
+                                }
+                                ui.label(
+                                    egui::RichText::new("Prévia aproximada — o resultado final depende do monitor.")
+                                        .small()
+                                        .color(theme::MUTED),
+                                );
+                            }
+                            ui.add_space(8.0);
+                            if theme::primary_button_sized(
+                                ui,
+                                "✓  Confirmar e aplicar",
+                                egui::vec2(ui.available_width(), 44.0),
+                            )
+                            .clicked()
+                            {
+                                self.show_apply = false;
+                                self.run_job(item.clone(), true);
+                            }
+                            ui.add_space(6.0);
+                            if ui.button("Cancelar").clicked() {
+                                self.show_apply = false;
+                            }
                         }
-                    }
-                }
-                ui.add_space(10.0);
-
-                let covers = quality::covers(&item, &self.device);
-                ui.horizontal(|ui| {
-                    ui.label(
-                        egui::RichText::new(format!("{} × {}", item.width, item.height))
-                            .size(16.0)
-                            .strong(),
-                    );
-                    let (badge, color) = if item.width == 0 {
-                        ("Qualidade original", theme::MUTED)
-                    } else if covers {
-                        ("✓ cobre sua tela", theme::SUCCESS)
-                    } else {
-                        ("Abaixo da sua tela — será esticada", theme::WARN)
-                    };
-                    ui.label(egui::RichText::new(badge).small().color(color));
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.add_space(10.0);
                         ui.label(
-                            egui::RichText::new(format!("Sua tela: {}", self.device.label()))
+                            egui::RichText::new("F favoritar • D baixar • A aplicar • ← → navegar • Esc fechar")
                                 .small()
                                 .color(theme::MUTED),
                         );
                     });
                 });
-                ui.hyperlink_to("Ver página de origem ↗", &item.page_url);
-                ui.add_space(12.0);
-
-                // Ação primária em destaque, depois as secundárias.
-                let w = ui.available_width();
-                if theme::primary_button_sized(
-                    ui,
-                    "🖼  Aplicar como papel de parede",
-                    egui::vec2(w, 46.0),
-                )
-                .clicked()
-                {
-                    self.run_job(item.clone(), true);
-                }
-                ui.add_space(8.0);
-                ui.horizontal(|ui| {
-                    if ui.button("⬇ Baixar").clicked() {
-                        self.run_job(item.clone(), false);
-                    }
-                    let fav = favorites::is_favorite(&self.favorites, &item);
-                    if ui
-                        .button(if fav { "♥ Favorito" } else { "♡ Favoritar" })
-                        .clicked()
-                    {
-                        favorites::toggle(&mut self.favorites, &item);
-                    }
-                    ui.label(
-                        egui::RichText::new("Aplicar já baixa em alta qualidade e guarda o arquivo na pasta de download.")
-                            .small()
-                            .color(theme::MUTED),
-                    );
-                });
             });
         self.show_detail = open;
         if !open {
             self.selected = None;
+            self.show_apply = false;
         }
     }
 }
@@ -1550,15 +2097,33 @@ impl eframe::App for App {
             self.spawn_daily_check(false);
         }
 
-        // ---- topo fixo (mockup): título grande, busca em pílula +
-        // abas à direita, sempre visível ----
-        egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
-            ui.add_space(4.0);
-            // Linha 1: marca desenhada + título grande numa linha
-            // própria, com o selo da tela à direita.
-            ui.horizontal(|ui| {
+        // ---- barra lateral (mockup): logo + navegação, item ativo violeta ----
+        egui::SidePanel::left("sidebar")
+            .exact_width(224.0)
+            .resizable(false)
+            .show(ctx, |ui| {
+                ui.add_space(16.0);
                 theme::logo(ui);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add_space(24.0);
+                for tab in [
+                    Tab::Home,
+                    Tab::Explore,
+                    Tab::Favorites,
+                    Tab::Collections,
+                    Tab::Downloads,
+                    Tab::Settings,
+                ] {
+                    if theme::sidebar_item(ui, tab.label(), self.tab == tab) {
+                        self.tab = tab;
+                        if tab == Tab::Downloads {
+                            self.scan_downloads();
+                        }
+                    }
+                    ui.add_space(4.0);
+                }
+                // Rodapé da sidebar: tela detectada.
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+                    ui.add_space(8.0);
                     ui.label(
                         egui::RichText::new(format!("🖥 {}", self.device.label()))
                             .small()
@@ -1566,75 +2131,6 @@ impl eframe::App for App {
                     );
                 });
             });
-            ui.add_space(4.0);
-            // Linha 2: busca em pílula à esquerda, abas à direita.
-            ui.horizontal(|ui| {
-                let search_w = (ui.available_width() * 0.45).min(520.0).max(220.0);
-                let resp = ui
-                    .scope(|ui| {
-                        // Pílula: cantos bem arredondados no TextEdit.
-                        let style = ui.style_mut();
-                        style.visuals.widgets.inactive.rounding = egui::Rounding::same(20.0);
-                        style.visuals.widgets.hovered.rounding = egui::Rounding::same(20.0);
-                        style.visuals.widgets.active.rounding = egui::Rounding::same(20.0);
-                        ui.add_sized(
-                            egui::vec2(search_w, 40.0),
-                            egui::TextEdit::singleline(&mut self.search_text)
-                                .hint_text("🔍  Buscar wallpapers...")
-                                .font(egui::FontId::proportional(15.0)),
-                        )
-                    })
-                    .inner;
-                // Enter busca no Explorar (o botão "Buscar" saiu, como no mockup).
-                let do_search =
-                    resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                if !self.search_text.is_empty() && ui.small_button("✕").clicked() {
-                    self.search_text.clear();
-                    self.tab = Tab::Browse;
-                    self.start_search();
-                }
-                if do_search {
-                    self.tab = Tab::Browse;
-                    self.start_search();
-                }
-                // Abas à direita; a ativa fica violeta e sublinhada.
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    for tab in [Tab::Settings, Tab::Favorites, Tab::Reddit, Tab::Browse] {
-                        let active = self.tab == tab;
-                        let mut tab_text = egui::RichText::new(tab.label())
-                            .size(16.0)
-                            .color(if active { theme::ACCENT } else { theme::TEXT });
-                        if active {
-                            tab_text = tab_text.strong();
-                        }
-                        let tab_resp =
-                            ui.add(egui::Label::new(tab_text).sense(egui::Sense::click()));
-                        if active {
-                            let underline = egui::Rect::from_min_size(
-                                egui::pos2(tab_resp.rect.min.x, tab_resp.rect.bottom() + 3.0),
-                                egui::vec2(tab_resp.rect.width(), 3.0),
-                            );
-                            ui.painter().rect_filled(
-                                underline,
-                                egui::Rounding::same(2.0),
-                                theme::ACCENT,
-                            );
-                        }
-                        if tab_resp.hovered() {
-                            ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                        }
-                        if tab_resp.clicked() {
-                            self.tab = tab;
-                            if tab == Tab::Reddit {
-                                self.start_reddit_search();
-                            }
-                        }
-                        ui.add_space(18.0);
-                    }
-                });
-            });
-            ui.add_space(4.0);
-        });
 
         // ---- barra de status com feedback das ações ----
         egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
@@ -1661,13 +2157,26 @@ impl eframe::App for App {
         });
 
         egui::CentralPanel::default().show(ctx, |ui| match self.tab {
-            Tab::Browse => self.show_browse(ui),
-            Tab::Reddit => self.show_reddit(ui),
+            Tab::Home => self.show_home(ui),
+            Tab::Explore => self.show_explore(ui),
             Tab::Favorites => self.show_favorites(ui),
+            Tab::Collections => self.show_collections(ui),
+            Tab::Downloads => self.show_downloads(ui),
             Tab::Settings => self.show_settings(ui),
         });
 
         self.show_detail_window(ctx);
+    }
+}
+
+/// Tamanho de arquivo legível (B / KB / MB) para a tela Downloads.
+fn format_size(bytes: u64) -> String {
+    if bytes >= 1_048_576 {
+        format!("{:.1} MB", bytes as f64 / 1_048_576.0)
+    } else if bytes >= 1024 {
+        format!("{:.0} KB", bytes as f64 / 1024.0)
+    } else {
+        format!("{bytes} B")
     }
 }
 

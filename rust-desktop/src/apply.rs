@@ -21,11 +21,39 @@ pub fn detect_desktop() -> String {
 }
 
 /// Aplica o wallpaper. Ok(método usado) ou Err(mensagem honesta com comando manual).
+/// Ajuste padrão: preencher (Crop). Para outro ajuste, use
+/// `apply_wallpaper_mode`.
 pub fn apply_wallpaper(path: &Path) -> Result<String, String> {
+    apply_wallpaper_mode(path, wallpaper::Mode::Crop)
+}
+
+/// Mapeia o ajuste escolhido na UI para o `Mode` do crate wallpaper.
+pub fn mode_for_fit(fit: crate::models::ApplyFit) -> wallpaper::Mode {
+    use crate::models::ApplyFit;
+    match fit {
+        ApplyFit::Fill => wallpaper::Mode::Crop,
+        ApplyFit::Fit => wallpaper::Mode::Fit,
+        ApplyFit::Center => wallpaper::Mode::Center,
+        ApplyFit::Span => wallpaper::Mode::Span,
+    }
+}
+
+/// Aplica o wallpaper com o ajuste escolhido. Ok(método usado) ou
+/// Err(mensagem honesta com comando manual). O ajuste só vale para o
+/// crate `wallpaper`; os fallbacks por DE usam o padrão de cada um
+/// (GNOME: zoom; XFCE: estilo 5; feh: --bg-fill).
+pub fn apply_wallpaper_mode(path: &Path, mode: wallpaper::Mode) -> Result<String, String> {
     let path_str = path.to_string_lossy().to_string();
 
     // 1) crate wallpaper (Windows: SystemParametersInfoW; Linux: backend do DE).
-    let _ = wallpaper::set_mode(wallpaper::Mode::Crop);
+    let mode_name = match mode {
+        wallpaper::Mode::Crop => "Crop",
+        wallpaper::Mode::Fit => "Fit",
+        wallpaper::Mode::Center => "Center",
+        wallpaper::Mode::Span => "Span",
+        _ => "padrão",
+    };
+    let _ = wallpaper::set_mode(mode);
     match wallpaper::set_from_path(&path_str) {
         Ok(()) => {
             // No XFCE, garante o estilo "zoom" (5) mesmo quando o crate
@@ -35,7 +63,7 @@ pub fn apply_wallpaper(path: &Path) -> Result<String, String> {
             if detect_desktop().to_lowercase().contains("xfce") {
                 let _ = ensure_xfce_style();
             }
-            return Ok(format!("wallpaper crate (modo Crop)"));
+            return Ok(format!("wallpaper crate (modo {mode_name})"));
         }
         Err(e) => {
             log_line(&format!("wallpaper crate falhou: {e}; tentando fallback por DE…"));
