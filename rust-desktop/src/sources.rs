@@ -19,6 +19,18 @@ pub fn http_client() -> reqwest::blocking::Client {
 }
 
 fn get_json(client: &reqwest::blocking::Client, url: &str) -> Result<Value, String> {
+    match get_json_once(client, url) {
+        Ok(v) => Ok(v),
+        Err(_) => {
+            // Uma segunda chance para falhas transitórias: a API
+            // respondeu inválido no meio de vários cliques, por ex.
+            std::thread::sleep(std::time::Duration::from_millis(1000));
+            get_json_once(client, url)
+        }
+    }
+}
+
+fn get_json_once(client: &reqwest::blocking::Client, url: &str) -> Result<Value, String> {
     let resp = client
         .get(url)
         .send()
@@ -219,11 +231,26 @@ pub fn fetch_bing_today() -> Result<WallpaperItem, String> {
 
 // ------------------------------------------------------------------- NASA ---
 
+/// A API do APOD às vezes devolve um placeholder no lugar da foto:
+/// título "NASA Science" e a URL do logo da NASA
+/// (`.../nasa-logo@2x.png`). Um logo de 121x102 não é wallpaper:
+/// descarta o item. Visto ao vivo em 2026-11-30 (os 7 dias vieram
+/// assim, todos idênticos).
+fn is_apod_placeholder(it: &Value) -> bool {
+    let url = it.get("url").and_then(|x| x.as_str()).unwrap_or("");
+    let hd = it.get("hdurl").and_then(|x| x.as_str()).unwrap_or("");
+    url.contains("nasa-logo") || hd.contains("nasa-logo")
+}
+
 /// Converte um item da API APOD da NASA em WallpaperItem.
-/// Retorna None quando não é imagem (ex.: vídeo do dia).
+/// Retorna None quando não é imagem (ex.: vídeo do dia) ou quando é
+/// o placeholder do logo da NASA.
 fn parse_apod_item(it: &Value) -> Option<WallpaperItem> {
     let media_type = it.get("media_type").and_then(|x| x.as_str()).unwrap_or("");
     if media_type != "image" {
+        return None;
+    }
+    if is_apod_placeholder(it) {
         return None;
     }
     let date = it.get("date").and_then(|x| x.as_str()).unwrap_or("").to_string();
@@ -276,24 +303,78 @@ fn nasa_key(key: &str) -> String {
     }
 }
 
-/// Últimas 7 imagens do APOD (a API devolve em ordem aleatória com count).
-/// Só entram imagens; vídeos do dia são descartados.
-pub fn fetch_nasa_recent(api_key: &str) -> Result<Vec<WallpaperItem>, String> {
-    let client = http_client();
-    let url = format!(
-        "https://api.nasa.gov/planetary/apod?api_key={}&count=7",
-        url_encode(&nasa_key(api_key))
-    );
-    let v = get_json(&client, &url)?;
+/// Dias desde 1970-01-01 -> (ano, mês, dia). Algoritmo civil de
+/// Howard Hinnant, sem depender de chrono (que o projeto não tem).
+fn civil_from_days(z: i64) -> (i64, u32, u32) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u64;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe as i64 + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = (doy - (153 * mp + 2) / 5 + 1) as u32;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 } as u32;
+    (if m <= 2 { y + 1 } else { y }, m, d)
+}
+
+fn ymd_string(y: i64, m: u32, d: u32) -> String {
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// (início, fim) dos últimos 7 dias, em "AAAA-MM-DD".
+fn last_7d_range() -> (String, String) {
+    let now_days = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| (d.as_secs() / 86400) as i64)
+        .unwrap_or(0);
+    let (ey, em, ed) = civil_from_days(now_days);
+    let (sy, sm, sd) = civil_from_days(now_days - 6);
+    (ymd_string(sy, sm, sd), ymd_string(ey, em, ed))
+}
+
+/// Converte o array do APOD em itens, descartando vídeos, placeholders
+/// do logo e duplicatas (a API já devolveu 7 cópias idênticas do logo).
+/// Retorna (itens, placeholders descartados).
+fn apod_items_from_json(v: &Value) -> (Vec<WallpaperItem>, usize) {
     let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut placeholders = 0;
     if let Some(arr) = v.as_array() {
         for it in arr {
+            if is_apod_placeholder(it) {
+                placeholders += 1;
+                continue;
+            }
             if let Some(item) = parse_apod_item(it) {
-                out.push(item);
+                if seen.insert(item.full_url.clone()) {
+                    out.push(item);
+                }
             }
         }
     }
-    Ok(out)
+    (out, placeholders)
+}
+
+/// Últimas 7 imagens do APOD (por data, não por `count`: o `count`
+/// devolve 7 aleatórias e, quando a API está degradada, 7 cópias do
+/// placeholder). Só entram imagens; vídeos do dia são descartados.
+pub fn fetch_nasa_recent(api_key: &str) -> Result<Vec<WallpaperItem>, String> {
+    let client = http_client();
+    let (start, end) = last_7d_range();
+    let url = format!(
+        "https://api.nasa.gov/planetary/apod?api_key={}&start_date={start}&end_date={end}",
+        url_encode(&nasa_key(api_key))
+    );
+    let v = get_json(&client, &url)?;
+    let (items, placeholders) = apod_items_from_json(&v);
+    if items.is_empty() && placeholders > 0 {
+        return Err(
+            "a API da NASA só devolveu placeholders (logo) hoje — tente de novo mais tarde"
+                .to_string(),
+        );
+    }
+    Ok(items)
 }
 
 /// APOD de uma data (YYYY-MM-DD). Retorna vazio quando o dia é vídeo.
@@ -424,4 +505,89 @@ pub fn fetch_thumb_bytes(url: &str) -> Result<Vec<u8>, String> {
         .to_vec();
     crate::cache::write_cached(url, &bytes);
     Ok(bytes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn apod_item(title: &str, url: &str, media: &str, date: &str) -> Value {
+        json!({
+            "media_type": media,
+            "date": date,
+            "title": title,
+            "url": url,
+            "hdurl": url,
+        })
+    }
+
+    #[test]
+    fn parse_apod_descarta_placeholder_do_logo() {
+        let it = apod_item(
+            "NASA Science",
+            "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png",
+            "image",
+            "2026-11-30",
+        );
+        assert!(is_apod_placeholder(&it));
+        assert!(parse_apod_item(&it).is_none());
+    }
+
+    #[test]
+    fn parse_apod_aceita_foto_real_e_descarta_video() {
+        let foto = apod_item(
+            "The Horsehead Nebula",
+            "https://apod.nasa.gov/apod/image/2611/horsehead.jpg",
+            "image",
+            "2026-11-29",
+        );
+        let item = parse_apod_item(&foto).expect("foto real deve virar item");
+        assert_eq!(item.title, "The Horsehead Nebula");
+        assert_eq!(item.full_url, "https://apod.nasa.gov/apod/image/2611/horsehead.jpg");
+
+        let video = apod_item(
+            "A Tour of the Moon",
+            "https://www.youtube.com/embed/xyz",
+            "video",
+            "2026-11-28",
+        );
+        assert!(parse_apod_item(&video).is_none());
+    }
+
+    #[test]
+    fn apod_items_descarta_placeholders_e_duplicatas() {
+        let logo = apod_item(
+            "NASA Science",
+            "https://science.nasa.gov/wp-content/themes/nasa-child/assets/images/nasa-logo@2x.png",
+            "image",
+            "2026-11-30",
+        );
+        let foto = apod_item(
+            "The Horsehead Nebula",
+            "https://apod.nasa.gov/apod/image/2611/horsehead.jpg",
+            "image",
+            "2026-11-29",
+        );
+        // 7 cópias do logo + a mesma foto 2 vezes.
+        let mut arr = vec![logo.clone(); 7];
+        arr.push(foto.clone());
+        arr.push(foto.clone());
+        let v = Value::Array(arr);
+        let (items, placeholders) = apod_items_from_json(&v);
+        assert_eq!(placeholders, 7);
+        assert_eq!(items.len(), 1);
+        assert_eq!(items[0].title, "The Horsehead Nebula");
+    }
+
+    #[test]
+    fn civil_from_days_datas_conhecidas() {
+        assert_eq!(civil_from_days(0), (1970, 1, 1));
+        assert_eq!(civil_from_days(-1), (1969, 12, 31));
+        // Verificado com `date -d 2026-11-30 +%s` / 86400 = 20787.
+        assert_eq!(civil_from_days(20787), (2026, 11, 30));
+        assert_eq!(civil_from_days(20781), (2026, 11, 24));
+        assert_eq!(ymd_string(2026, 11, 30), "2026-11-30");
+        assert_eq!(ymd_string(2026, 1, 5), "2026-01-05");
+    }
 }

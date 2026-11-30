@@ -312,6 +312,13 @@ Outras formas de abrir minimizado / sem janela:
   (para o app não ficar invisível sem como reabrir).
 - O ícone é desenhado em código (RGBA gerado no próprio Rust); não há
   arquivo de imagem externo para se perder.
+- Se uma miniatura falhar (download ou decodificação), o card mostra
+  "Prévia indisponível" com um botão de retry, em vez de ficar em
+  "Carregando…" para sempre; uma nova busca também tenta de novo.
+- A NASA APOD às vezes devolve um placeholder (o logo da NASA) no lugar
+  da foto do dia: esses itens são descartados e duplicatas são removidas.
+  Se só houver placeholders, a busca da NASA avisa em vez de mostrar 7
+  cards iguais do logo.
 
 ## Como aplicar um wallpaper
 

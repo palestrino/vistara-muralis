@@ -68,9 +68,20 @@ enum Msg {
         key: String,
         bytes: Vec<u8>,
     },
+    /// A miniatura falhou (download ou decodificação): o card mostra
+    /// "prévia indisponível" com retry, em vez de "Carregando…" para
+    /// sempre. Sem isso, uma falha transitória travava o card na
+    /// sessão inteira (o `pending_thumbs` nunca era limpo).
+    ThumbFailed {
+        key: String,
+    },
     FullDone {
         key: String,
         bytes: Vec<u8>,
+    },
+    /// A prévia em alta qualidade do detalhe falhou (mesmo motivo).
+    FullFailed {
+        key: String,
     },
     JobDone {
         label: String,
@@ -103,6 +114,11 @@ struct App {
     textures: HashMap<String, egui::TextureHandle>,
     pending_thumbs: HashSet<String>,
     pending_full: HashSet<String>,
+    /// Miniaturas e prévias que falharam (download ou decodificação):
+    /// mostram "indisponível" com retry, em vez de "Carregando…"
+    /// para sempre. Limpas a cada nova busca.
+    failed_thumbs: HashSet<String>,
+    failed_full: HashSet<String>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     log: Vec<String>,
@@ -175,6 +191,8 @@ impl App {
             textures: HashMap::new(),
             pending_thumbs: HashSet::new(),
             pending_full: HashSet::new(),
+            failed_thumbs: HashSet::new(),
+            failed_full: HashSet::new(),
             tx,
             rx,
             log: vec!["Vistara Muralis iniciado.".into()],
@@ -317,6 +335,10 @@ impl App {
     fn start_search(&mut self) {
         self.searching = true;
         self.last_error = None;
+        // Nova busca = nova chance para as prévias que falharam antes
+        // (sem isso, um "Recarregar" não adiantava nada para elas).
+        self.failed_thumbs.clear();
+        self.failed_full.clear();
         self.status = "Buscando wallpapers…".into();
         let tx = self.tx.clone();
         let settings = self.settings.clone();
@@ -342,30 +364,48 @@ impl App {
     // ---------------------------------------------------------- miniaturas ---
 
     fn request_thumb(&mut self, url: &str) {
-        if self.textures.contains_key(url) || self.pending_thumbs.contains(url) {
+        if self.textures.contains_key(url)
+            || self.pending_thumbs.contains(url)
+            || self.failed_thumbs.contains(url)
+        {
             return;
         }
         self.pending_thumbs.insert(url.to_string());
         let tx = self.tx.clone();
         let url = url.to_string();
         std::thread::spawn(move || {
-            if let Ok(bytes) = sources::fetch_thumb_bytes(&url) {
-                let _ = tx.send(Msg::ThumbDone { key: url, bytes });
+            match sources::fetch_thumb_bytes(&url) {
+                Ok(bytes) => {
+                    let _ = tx.send(Msg::ThumbDone { key: url, bytes });
+                }
+                Err(_) => {
+                    // Sem isso a thread morria em silêncio e a URL
+                    // ficava em `pending_thumbs` para sempre.
+                    let _ = tx.send(Msg::ThumbFailed { key: url });
+                }
             }
         });
     }
 
     fn request_full(&mut self, item: &WallpaperItem) {
         let key = format!("full:{}", item.id);
-        if self.textures.contains_key(&key) || self.pending_full.contains(&key) {
+        if self.textures.contains_key(&key)
+            || self.pending_full.contains(&key)
+            || self.failed_full.contains(&key)
+        {
             return;
         }
         self.pending_full.insert(key.clone());
         let tx = self.tx.clone();
         let url = item.full_url.clone();
         std::thread::spawn(move || {
-            if let Ok(bytes) = sources::fetch_thumb_bytes(&url) {
-                let _ = tx.send(Msg::FullDone { key, bytes });
+            match sources::fetch_thumb_bytes(&url) {
+                Ok(bytes) => {
+                    let _ = tx.send(Msg::FullDone { key, bytes });
+                }
+                Err(_) => {
+                    let _ = tx.send(Msg::FullFailed { key });
+                }
             }
         });
     }
@@ -552,6 +592,18 @@ impl App {
             match msg {
                 Msg::SearchDone { items, errors } => {
                     self.searching = false;
+                    if items.is_empty() && !errors.is_empty() && !self.items.is_empty() {
+                        // A busca falhou por inteiro (ex.: Wallhaven
+                        // respondeu inválido): mantém a grade anterior
+                        // em vez de trocá-la por uma tela de erro.
+                        self.last_error = Some(errors.join(" "));
+                        self.status =
+                            "Falha ao atualizar — mostrando os resultados anteriores.".into();
+                        if let Some(e) = &self.last_error {
+                            self.log(e.clone());
+                        }
+                        continue;
+                    }
                     self.items = items;
                     self.last_error = if errors.is_empty() {
                         None
@@ -573,13 +625,29 @@ impl App {
                     self.pending_thumbs.remove(&key);
                     if let Some(tex) = Self::decode_texture(ctx, &key, &bytes) {
                         self.textures.insert(key, tex);
+                    } else {
+                        // Bytes chegaram mas não decodificam (ex.:
+                        // página de erro em cache): sem marcar como
+                        // falha, o card pedia de novo a cada quadro,
+                        // para sempre, sem nunca mostrar nada.
+                        self.failed_thumbs.insert(key);
                     }
+                }
+                Msg::ThumbFailed { key } => {
+                    self.pending_thumbs.remove(&key);
+                    self.failed_thumbs.insert(key);
                 }
                 Msg::FullDone { key, bytes } => {
                     self.pending_full.remove(&key);
                     if let Some(tex) = Self::decode_texture(ctx, &key, &bytes) {
                         self.textures.insert(key, tex);
+                    } else {
+                        self.failed_full.insert(key);
                     }
+                }
+                Msg::FullFailed { key } => {
+                    self.pending_full.remove(&key);
+                    self.failed_full.insert(key);
                 }
                 Msg::JobDone { label, path, applied_via, error } => {
                     match (path, applied_via, error) {
@@ -769,8 +837,41 @@ impl App {
                         }
                     }
                     None => {
-                        self.request_thumb(&item.thumb_url);
-                        theme::loading_rect(ui, egui::vec2(img_w, img_h));
+                        if self.failed_thumbs.contains(&item.thumb_url) {
+                            // Prévia indisponível (download ou decode
+                            // falhou): mostra o motivo e um retry, em
+                            // vez do "Carregando…" eterno.
+                            let (rect, _resp) = ui.allocate_exact_size(
+                                egui::vec2(img_w, img_h),
+                                egui::Sense::hover(),
+                            );
+                            ui.painter().rect_filled(
+                                rect,
+                                egui::Rounding::same(16.0),
+                                theme::SURFACE,
+                            );
+                            ui.painter().text(
+                                rect.center() + egui::vec2(0.0, -14.0),
+                                egui::Align2::CENTER_CENTER,
+                                "Prévia indisponível",
+                                egui::FontId::proportional(13.0),
+                                theme::MUTED,
+                            );
+                            let btn_rect = egui::Rect::from_center_size(
+                                rect.center() + egui::vec2(0.0, 16.0),
+                                egui::vec2(150.0, 30.0),
+                            );
+                            if ui
+                                .put(btn_rect, egui::Button::new("↻ Tentar de novo"))
+                                .clicked()
+                            {
+                                self.failed_thumbs.remove(&item.thumb_url);
+                                self.request_thumb(&item.thumb_url);
+                            }
+                        } else {
+                            self.request_thumb(&item.thumb_url);
+                            theme::loading_rect(ui, egui::vec2(img_w, img_h));
+                        }
                     }
                 }
                 // Título + qualidade abaixo da imagem, como no mockup.
@@ -1787,7 +1888,27 @@ impl App {
                                 );
                             }
                             None => {
-                                if let Some(thumb) = &thumb_tex {
+                                if self.failed_full.contains(&full_key) {
+                                    if let Some(thumb) = &thumb_tex {
+                                        ui.add(
+                                            egui::Image::new(thumb)
+                                                .max_size(egui::vec2(left_w, 560.0))
+                                                .rounding(egui::Rounding::same(16.0)),
+                                        );
+                                        ui.add_space(6.0);
+                                    }
+                                    ui.label(
+                                        egui::RichText::new(
+                                            "Prévia em alta qualidade indisponível.",
+                                        )
+                                        .small()
+                                        .color(theme::MUTED),
+                                    );
+                                    if ui.button("↻ Tentar de novo").clicked() {
+                                        self.failed_full.remove(&full_key);
+                                        self.request_full(&item);
+                                    }
+                                } else if let Some(thumb) = &thumb_tex {
                                     ui.add(
                                         egui::Image::new(thumb)
                                             .max_size(egui::vec2(left_w, 560.0))
