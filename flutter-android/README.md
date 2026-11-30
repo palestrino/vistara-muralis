@@ -112,6 +112,12 @@ flutter-android/
 Pré-requisitos: Flutter 3.x (SDK Dart `>=3.4.0`), Android SDK (API 34),
 JDK 17, um celular Android com depuração USB ou um emulador.
 
+No Windows, o jeito mais fácil é dar dois cliques em **`build-apk.bat`**:
+ele confere o Flutter, baixa as dependências (`flutter pub get`), compila
+o APK e mostra o caminho e o tamanho no final — e, se tiver um celular
+conectado via USB, pergunta se quer instalar direto nele. No Linux/macOS,
+o equivalente é:
+
 ```bash
 cd flutter-android
 flutter pub get

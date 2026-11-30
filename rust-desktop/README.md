@@ -92,24 +92,22 @@ Schannel nativo do Windows (reqwest com `native-tls`), sem `ring`/gcc.
 
 ## Empacotar em .msi (instalador do Windows)
 
-Pré-requisitos (só na primeira vez):
-
-1. **WiX Toolset v3.14** — baixe o `wix314.exe` em
-   <https://wixtoolset.org/releases/v3-14-1/> e instale (ele entra no
-   PATH). Precisa ser o **v3**: o v4 usa outro formato e o `cargo-wix`
-   espera o v3.
-2. **cargo-wix** — `cargo install cargo-wix` (o script abaixo instala
-   sozinho se faltar).
+Basta rodar o script — ele prepara tudo sozinho: instala o `cargo-wix`
+(se faltar), garante o target MSVC do Rust e, se o WiX Toolset v3 não
+estiver no PATH, baixa só os binários do WiX v3.14.1 (sem precisar de
+administrador) e os coloca no PATH do usuário e no PATH da sessão.
+Só o Rust precisa estar instalado antes (`https://rustup.rs/`).
 
 ```powershell
 .\build-msi.ps1
-# ou manualmente:
+# ou manualmente (precisa do WiX v3.14 e do cargo-wix já instalados):
 cargo wix --target x86_64-pc-windows-msvc
 ```
 
 Saída: `target\wix\vistara-muralis-1.0.0-x86_64.msi`. O instalador coloca o
 app em `C:\Program Files\vistara-muralis\bin\vistara-muralis.exe`, cria atalhos no
-Menu Iniciar e na Área de Trabalho, e registra a desinstalação em
+Menu Iniciar e na Área de Trabalho, coloca a pasta `bin` no PATH do sistema
+(para rodar `vistara-muralis` de qualquer terminal) e registra a desinstalação em
 Configurações → Aplicativos (o MSI novo substitui o antigo: é só
 instalar por cima para atualizar). As telas do instalador são em
 inglês. A configuração do instalador vive em `wix\main.wxs` (gerado
